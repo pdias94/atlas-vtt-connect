@@ -6,10 +6,12 @@ describe('NPC player menu', () => {
     document.body.innerHTML = '<button id="open">Personagens</button><aside id="catalog" hidden></aside>';
     const panel = document.getElementById('catalog')!; const button = document.getElementById('open') as HTMLButtonElement;
     const view = new NpcCatalogView(panel, button);
-    view.update([{ id: 'npc-1', name: 'Mira', fields: [], body: '## Ofício\n**Ferreira**' }]);
+    view.update([{ id: 'npc-1', name: 'Mira', fields: [], body: '# Mira\n## Ofício\n**Ferreira**' }]);
     button.click(); expect(panel.hidden).toBe(false);
     (panel.querySelector('.npc-catalog-item') as HTMLButtonElement).click();
     expect(panel.querySelector('article strong')?.textContent).toBe('Ferreira');
+    expect(panel.querySelector('article h3')?.textContent).toBe('Mira');
+    expect(panel.querySelector('article > h3')).toBeNull();
     expect(panel.querySelector('input')).toBeNull();
     expect(panel.querySelector('.npc-catalog-list')).toBeNull();
     (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();
