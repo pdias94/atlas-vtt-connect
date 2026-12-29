@@ -6,8 +6,8 @@ export class NpcCatalogView {
   private selected: string | null = null;
   private search = '';
   constructor(private readonly panel: HTMLElement, private readonly button: HTMLButtonElement) {
-    button.addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) this.render(); });
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !panel.hidden) { panel.hidden = true; button.focus(); } });
+    button.addEventListener('click', () => { panel.hidden = !panel.hidden; button.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) this.render(); });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !panel.hidden) { panel.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus(); } });
   }
   update(entries: readonly PublicNpc[]): void {
     this.entries = entries;
@@ -18,7 +18,7 @@ export class NpcCatalogView {
     const doc = this.panel.ownerDocument;
     const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTMLElementTagNameMap[K] => { const el = doc.createElement(tag); if (text !== undefined) el.textContent = text; return el; };
     const header = make('div'); header.className = 'sheet-header'; header.append(make('h2', 'Personagens'));
-    const close = make('button', '×'); close.type = 'button'; close.className = 'icon-button'; close.setAttribute('aria-label', 'Fechar personagens'); close.onclick = () => { this.panel.hidden = true; this.button.focus(); }; header.append(close);
+    const close = make('button', '×'); close.id = 'npc-catalog-close'; close.type = 'button'; close.className = 'icon-button'; close.setAttribute('aria-label', 'Fechar personagens'); close.onclick = () => { this.panel.hidden = true; this.button.setAttribute('aria-expanded', 'false'); this.button.focus(); }; header.append(close);
     const body = make('div'); body.className = 'npc-catalog-body';
     const selected = this.entries.find((entry) => entry.id === this.selected);
     if (!selected) {
