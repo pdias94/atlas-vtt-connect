@@ -31,6 +31,7 @@ export class App {
 export class Plugin {
   constructor(public app?: App) {}
   addSettingTab(_tab: unknown): void {}
+  addRibbonIcon(_icon: string, _title: string, _callback: () => void): HTMLElement { return document.createElement('div'); }
   /** The commands added, by id. */
   commands: Record<string, { id: string; name: string; callback?: () => unknown }> = {};
   addCommand(command: { id: string; name: string; callback?: () => unknown }): typeof command {

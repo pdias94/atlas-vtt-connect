@@ -55,6 +55,7 @@ describe('main.ts wiring', () => {
     const plugin = loadedPlugin();
     await plugin.onload();
     expect((plugin as unknown as { commands: Record<string, { name: string }> }).commands['new-table-key']?.name).toBe('New table key…');
+    expect((plugin as unknown as { commands: Record<string, { name: string }> }).commands['npc-catalog']?.name).toBe('Catálogo de NPCs para jogadores');
   });
 
   it('saves a setting written during teardown, after the cleanups Obsidian runs past onunload (final review M11)', async () => {

@@ -1,3 +1,13 @@
+# Fork de pdias94 — catálogo público de NPCs
+
+Este fork acrescenta ao Connect um painel no Obsidian para selecionar NPCs e preparar suas informações públicas, e um menu **Personagens** na página dos jogadores. Notas do mestre não são publicadas automaticamente. Consulte [NPC_CATALOG.md](NPC_CATALOG.md) para configurar e usar.
+
+Página dos jogadores: https://pdias94.github.io/atlas-vtt-connect/
+
+Projeto original de Bento’s Grimoire of Things: [evolJoaoBento/atlas-vtt-connect](https://github.com/evolJoaoBento/atlas-vtt-connect). A licença AGPL-3.0-only e os créditos originais são mantidos.
+
+---
+
 # Connect for Atlas VTT
 
 **Compatible with Atlas VTT 0.15.0 to 0.23.0.** Needs Atlas VTT 0.15 or later. With Tabletop for Atlas VTT, it needs Tabletop 1.9.0 (the same fusion release).

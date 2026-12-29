@@ -12,3 +12,7 @@
 @use '../src/app/online/sharing/display/share-tags';
 @use '../src/app/online/sharing/receive/ui/shared-with-me';
 @use '../src/app/online/sharing/merge/ui/merge';
+
+.connect-npc-manager { width: min(900px, 90vw); }
+.connect-npc-manager textarea { width: min(420px, 45vw); min-height: 64px; }
+@media (max-width: 700px) { .connect-npc-manager .setting-item { flex-wrap: wrap; gap: 8px; } .connect-npc-manager textarea { width: 100%; } }

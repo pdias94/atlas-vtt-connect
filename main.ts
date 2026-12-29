@@ -1,3 +1,4 @@
+import { NpcCatalogManager } from './src/connect/npcCatalogManager';
 import { Notice, Plugin } from 'obsidian';
 import './styles/main.scss';
 import { CanvasSceneView } from './src/app/online/obsidian/CanvasSceneView';
@@ -26,6 +27,11 @@ export default class AtlasVttConnectPlugin extends Plugin {
     this.settings = await ConnectSettingsStore.load(this, obsidianLocalStore(this.app), (message) => { new Notice(message); });
     if (this.settings.takeKeyMoved()) new Notice(KEY_MOVED_NOTICE);
     registerNewTableKey(this, this.settings);
+    const npcCatalog = new NpcCatalogManager(this);
+    await npcCatalog.load();
+    this.register(() => npcCatalog.dispose());
+    this.addCommand({ id: 'npc-catalog', name: 'Catálogo de NPCs para jogadores', callback: () => npcCatalog.open() });
+    this.addRibbonIcon('users', 'Catálogo de NPCs para jogadores', () => npcCatalog.open());
     // Registered at load, so a scene tab Obsidian restores at startup exists and closes itself cleanly.
     this.registerView(ONLINE_SCENE_VIEW_TYPE, (leaf) => new CanvasSceneView(leaf));
     this.addSettingTab(new ConnectSettingTab(this.app, this, this.settings, () => (this.canShare === false ? UPDATE_ATLAS_TO_SHARE : null)));

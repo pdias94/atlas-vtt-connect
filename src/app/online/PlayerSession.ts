@@ -25,6 +25,8 @@ import type { ChannelPort, ClientTransport, PeerLink } from './transport/types';
 import { FUSION_PROTOCOL } from './scene/boardTypes';
 import { SceneMarks } from './tools/sceneMarks';
 
+import { NpcCatalogInbox, type PublicNpc } from './npcCatalog';
+
 export type PlayerStatus = 'connecting' | 'waiting' | 'admitted' | 'denied' | 'lost';
 
 export interface PlayerSessionState {
@@ -84,6 +86,8 @@ export interface PlayerSessionOptions {
   onLaser?(laser: PlayerLaser): void;
   /** The sheets of the tokens this player controls (`token-sheets`): their exact numbers and stat blocks. */
   onSheets?(entries: readonly TokenSheet[]): void;
+  /** The GM explicitly published these NPC profiles; no token control is needed. */
+  onNpcCatalog?(entries: readonly PublicNpc[]): void;
   /** Someone else's ping, for the scene `sceneId`. */
   onPing?(ping: PlayerPing): void;
   /**
@@ -148,6 +152,7 @@ export class PlayerSession {
   private readonly cutsceneExtras = new CutsceneExtrasInbox();
 
   private readonly inbox: PlayerSceneInbox;
+  private readonly catalog = new NpcCatalogInbox((entries) => this.options.onNpcCatalog?.(entries));
   /** What the views draw of the scene's measures, worked out from each scene as it arrives. */
   private readonly marks = new SceneMarks({
     templates: (sceneId, templates) => this.options.onTemplates?.(sceneId, templates),
@@ -410,6 +415,9 @@ export class PlayerSession {
       case 'dice-log':
         this.options.onDiceLog?.(message.entries, message.replay);
         break;
+      case 'npc-catalog':
+        this.catalog.receive(message);
+        break;
       case 'token-sheets':
         this.options.onSheets?.(message.entries);
         break;
@@ -544,6 +552,7 @@ export class PlayerSession {
   }
 
   private leaveAssets(): void {
+    this.catalog.clear();
     if (!this.assetLink) return;
     this.assetLink = null;
     this.options.assets?.disconnected();

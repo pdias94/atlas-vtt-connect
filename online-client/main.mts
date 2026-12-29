@@ -27,6 +27,7 @@ import { createCanvasSurface } from '../src/app/online/view/canvasSurface';
 import { DiceDisplayView } from './diceDisplayView.mts';
 import { DiceLogView } from './diceLogView.mts';
 import { SheetView } from './sheetView.mts';
+import { NpcCatalogView } from './npcCatalogView.mts';
 import { DiceTrayView } from './diceTrayView.mts';
 import { fillList } from './fillList.mts';
 import { decodeImage } from './imageDecoder.mts';
@@ -63,6 +64,8 @@ const rejoinButton = element<HTMLButtonElement>('rejoin-button');
 const playerList = element<HTMLUListElement>('players');
 const widgetList = element<HTMLUListElement>('widgets');
 const canvas = element<HTMLCanvasElement>('map');
+
+const npcCatalog = new NpcCatalogView(element('npc-catalog-panel'), element<HTMLButtonElement>('npc-catalog-button'));
 
 const cache = new AssetCache({ keep: rememberedKeep(), openStore: openIndexedDbImageStore });
 const panel = new AssetsPanel(cache);
@@ -443,6 +446,7 @@ if (!target) {
     form.hidden = true;
     session = createJoinSession({
       loader,
+      onNpcCatalog: (entries) => npcCatalog.update(entries),
       // The colour the player picked last time goes to the GM on each admission.
       color: () => loadLaserColor(() => localStorage),
       hostId: target.hostId,
