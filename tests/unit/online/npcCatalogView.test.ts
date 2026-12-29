@@ -10,6 +10,13 @@ describe('NPC player menu', () => {
     button.click(); expect(panel.hidden).toBe(false);
     (panel.querySelector('.npc-catalog-item') as HTMLButtonElement).click();
     expect(panel.querySelector('article strong')?.textContent).toBe('Ferreira');
+    expect(panel.querySelector('input')).toBeNull();
+    expect(panel.querySelector('.npc-catalog-list')).toBeNull();
+    (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();
+    expect(panel.querySelector('article')).toBeNull();
+    expect(panel.querySelector('input')).not.toBeNull();
+    expect(document.activeElement).toBe(panel.querySelector('.npc-catalog-item'));
+    (panel.querySelector('.npc-catalog-item') as HTMLButtonElement).click();
     view.update([]); expect(panel.textContent).not.toContain('Ferreira'); expect(panel.textContent).not.toContain('Mira');
   });
   it('renders public text literally rather than executing HTML or resolving note embeds', () => {

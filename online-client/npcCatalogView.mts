@@ -20,20 +20,25 @@ export class NpcCatalogView {
     const header = make('div'); header.className = 'sheet-header'; header.append(make('h2', 'Personagens'));
     const close = make('button', '×'); close.type = 'button'; close.className = 'icon-button'; close.setAttribute('aria-label', 'Fechar personagens'); close.onclick = () => { this.panel.hidden = true; this.button.focus(); }; header.append(close);
     const body = make('div'); body.className = 'npc-catalog-body';
-    const search = make('input'); search.type = 'search'; search.placeholder = 'Buscar personagem…'; search.setAttribute('aria-label', 'Buscar personagem'); search.value = this.search;
-    const list = make('div'); list.className = 'npc-catalog-list';
-    const paintList = (): void => {
-      list.replaceChildren(); const matches = this.entries.filter((entry) => entry.name.toLocaleLowerCase().includes(this.search.toLocaleLowerCase()));
-      if (!matches.length) list.append(make('p', this.entries.length ? 'Nenhum personagem encontrado.' : 'O mestre ainda não liberou personagens.'));
-      for (const entry of matches) {
-        const item = make('button'); item.type = 'button'; item.className = 'npc-catalog-item'; item.setAttribute('aria-pressed', String(entry.id === this.selected));
-        if (entry.portrait) { const img = make('img'); img.src = entry.portrait; img.alt = ''; item.append(img); }
-        item.append(make('span', entry.name)); item.onclick = () => { this.selected = entry.id; this.render(); }; list.append(item);
-      }
-    };
-    search.oninput = () => { this.search = search.value; paintList(); }; paintList(); body.append(search, list);
     const selected = this.entries.find((entry) => entry.id === this.selected);
+    if (!selected) {
+      const search = make('input'); search.type = 'search'; search.placeholder = 'Buscar personagem…'; search.setAttribute('aria-label', 'Buscar personagem'); search.value = this.search;
+      const list = make('div'); list.className = 'npc-catalog-list';
+      const paintList = (): void => {
+        list.replaceChildren(); const matches = this.entries.filter((entry) => entry.name.toLocaleLowerCase().includes(this.search.toLocaleLowerCase()));
+        if (!matches.length) list.append(make('p', this.entries.length ? 'Nenhum personagem encontrado.' : 'O mestre ainda não liberou personagens.'));
+        for (const entry of matches) {
+          const item = make('button'); item.type = 'button'; item.className = 'npc-catalog-item'; item.dataset.npcId = entry.id; item.setAttribute('aria-pressed', String(entry.id === this.selected));
+          if (entry.portrait) { const img = make('img'); img.src = entry.portrait; img.alt = ''; item.append(img); }
+          item.append(make('span', entry.name)); item.onclick = () => { this.selected = entry.id; this.render(); this.panel.querySelector<HTMLButtonElement>('.npc-catalog-back')?.focus(); }; list.append(item);
+        }
+      };
+      search.oninput = () => { this.search = search.value; paintList(); }; paintList(); body.append(search, list);
+    }
     if (selected) {
+      const back = make('button', '← Voltar'); back.type = 'button'; back.className = 'npc-catalog-back';
+      back.onclick = () => { const previous = selected.id; this.selected = null; this.render(); const items = this.panel.querySelectorAll<HTMLButtonElement>('.npc-catalog-item'); for (const item of items) if (item.dataset.npcId === previous) item.focus(); };
+      body.append(back);
       const detail = make('article'); detail.className = 'npc-catalog-detail';
       if (selected.portrait) { const img = make('img'); img.src = selected.portrait; img.alt = selected.name; detail.append(img); }
       detail.append(make('h3', selected.name));
