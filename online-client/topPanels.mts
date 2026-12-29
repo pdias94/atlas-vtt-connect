@@ -4,6 +4,7 @@ export function exclusiveTopPanels(doc: Document): void {
     ['dice-log-button', 'dice-log', 'dice-log-close'],
     ['sheet-button', 'sheet-panel', 'sheet-close'],
     ['handout-button', 'handout', 'handout-close'],
+    ['quest-catalog-button', 'quest-catalog-panel', 'quest-catalog-close'],
     ['npc-catalog-button', 'npc-catalog-panel', 'npc-catalog-close'],
     ['menu-button', 'menu', 'menu-close'],
   ] as const;

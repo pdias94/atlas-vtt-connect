@@ -29,4 +29,17 @@ describe('NPC player menu', () => {
     expect(panel.querySelector('script')).toBeNull(); expect(panel.querySelector('img')).toBeNull();
     expect(panel.textContent).toContain('![[private.md]]');
   });
+  it('shows quest status and note content with back navigation', () => {
+    document.body.innerHTML = '<button id="open"></button><aside id="quests"></aside>';
+    const panel = document.getElementById('quests')!;
+    const view = new NpcCatalogView(panel, document.getElementById('open') as HTMLButtonElement, true);
+    view.update([{ id: 'quest-1', name: 'Where is Mira?', body: '### Objetivos\nFind Mira.', fields: [], status: 'done' }]);
+    expect(panel.textContent).toContain('Concluída');
+    (panel.querySelector('.npc-catalog-item') as HTMLButtonElement).click();
+    expect(panel.querySelector('article')?.textContent).toContain('Find Mira.');
+    expect(panel.querySelector('#quest-catalog-close')).not.toBeNull();
+    (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();
+    expect(panel.querySelector('input')?.getAttribute('placeholder')).toBe('Buscar missão…');
+  });
+
 });

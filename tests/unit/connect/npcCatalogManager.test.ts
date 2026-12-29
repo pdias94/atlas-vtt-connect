@@ -62,4 +62,20 @@ describe('note-based NPC catalogue', () => {
     manager.dispose();
   });
 
+  it('keeps quest publication separate and strips GM comments while reading status', async () => {
+    const { app, files } = setup(2);
+    const plugin = { app, registerEvent: vi.fn() } as unknown as Plugin;
+    const manager = new NpcCatalogManager(plugin, true);
+    files.set(entry.notePath, '---\natlas-type: quest\nstatus: done\n---\nPublic objective.\n%% SECRET %%');
+    await manager.load();
+    expect(manager.entries()).toEqual([]);
+    await manager.save({ ...entry, showPortrait: false });
+    expect(files.has('atlas-vtt/quest-catalog.json')).toBe(true);
+    const quest = await manager.preview(entry);
+    expect(quest?.status).toBe('done');
+    expect(quest?.body).toBe('Public objective.');
+    expect(JSON.parse(files.get(registry)!).version).toBe(2);
+    manager.dispose();
+  });
+
 });

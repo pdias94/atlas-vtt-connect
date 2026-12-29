@@ -32,6 +32,11 @@ export default class AtlasVttConnectPlugin extends Plugin {
     this.register(() => npcCatalog.dispose());
     this.addCommand({ id: 'npc-catalog', name: 'Catálogo de NPCs para jogadores', callback: () => npcCatalog.open() });
     this.addRibbonIcon('users', 'Catálogo de NPCs para jogadores', () => npcCatalog.open());
+    const questCatalog = new NpcCatalogManager(this, true);
+    await questCatalog.load();
+    this.register(() => questCatalog.dispose());
+    this.addCommand({ id: 'quest-catalog', name: 'Missões para jogadores', callback: () => questCatalog.open() });
+    this.addRibbonIcon('scroll-text', 'Missões para jogadores', () => questCatalog.open());
     // Registered at load, so a scene tab Obsidian restores at startup exists and closes itself cleanly.
     this.registerView(ONLINE_SCENE_VIEW_TYPE, (leaf) => new CanvasSceneView(leaf));
     this.addSettingTab(new ConnectSettingTab(this.app, this, this.settings, () => (this.canShare === false ? UPDATE_ATLAS_TO_SHARE : null)));

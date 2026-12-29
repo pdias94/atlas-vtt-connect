@@ -67,6 +67,7 @@ const widgetList = element<HTMLUListElement>('widgets');
 const canvas = element<HTMLCanvasElement>('map');
 
 exclusiveTopPanels(document);
+const questCatalog = new NpcCatalogView(element('quest-catalog-panel'), element<HTMLButtonElement>('quest-catalog-button'), true);
 const npcCatalog = new NpcCatalogView(element('npc-catalog-panel'), element<HTMLButtonElement>('npc-catalog-button'));
 
 const cache = new AssetCache({ keep: rememberedKeep(), openStore: openIndexedDbImageStore });
@@ -448,6 +449,7 @@ if (!target) {
     form.hidden = true;
     session = createJoinSession({
       loader,
+      onQuestCatalog: (entries) => questCatalog.update(entries),
       onNpcCatalog: (entries) => npcCatalog.update(entries),
       // The colour the player picked last time goes to the GM on each admission.
       color: () => loadLaserColor(() => localStorage),

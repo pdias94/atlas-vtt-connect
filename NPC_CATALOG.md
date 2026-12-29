@@ -21,3 +21,9 @@ Origem: https://github.com/evolJoaoBento/atlas-vtt-connect
 Licença: AGPL-3.0-only. Os créditos originais são preservados.
 
 O retrato usa a imagem escolhida no catálogo; se não houver uma, usa a propriedade `image` da ficha ou a primeira imagem local incorporada na parte pública da nota. Imagens dentro de comentários não são usadas. O botão Exibir retrato controla todas essas opções.
+
+## Missões
+
+Abra **Ctrl+P → Missões para jogadores** ou o ícone de pergaminho. Adicione uma quest, confira a prévia, marque **Disponível aos jogadores** e salve. Apenas notas com `atlas-type: quest` aparecem na seleção. O cadastro fica separado em `atlas-vtt/quest-catalog.json`; nenhuma missão é liberada automaticamente.
+
+O botão **Missões** na página dos jogadores mostra as quests liberadas e seu status. O texto vem da nota, sem propriedades YAML nem comentários `%% ... %%`. Editar a nota atualiza o diário durante a sessão. A descrição ocupa o painel e tem botão Voltar. Abrir outro painel superior fecha o anterior.
