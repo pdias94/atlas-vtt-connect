@@ -1,3 +1,4 @@
+import { renderNoteMarkdown } from './noteMarkdown.mts';
 import type { PublicNpc } from '../src/app/online/npcCatalog';
 
 export class NpcCatalogView {
@@ -36,7 +37,8 @@ export class NpcCatalogView {
       const detail = make('article'); detail.className = 'npc-catalog-detail';
       if (selected.portrait) { const img = make('img'); img.src = selected.portrait; img.alt = selected.name; detail.append(img); }
       detail.append(make('h3', selected.name));
-      if (!selected.fields.length) detail.append(make('p', 'Nenhuma informação adicional foi liberada.'));
+      if (selected.body !== undefined) { const note = make('div'); renderNoteMarkdown(selected.body, note); detail.append(note); if (selected.cut) detail.append(make('p', 'Texto limitado a 96 KB.')); }
+      if (selected.body === undefined && !selected.fields.length) detail.append(make('p', 'Nenhuma informação adicional foi liberada.'));
       for (const field of selected.fields) { detail.append(make('h4', field.label), make('p', field.value)); }
       body.append(detail);
     }

@@ -6,10 +6,10 @@ describe('NPC player menu', () => {
     document.body.innerHTML = '<button id="open">Personagens</button><aside id="catalog" hidden></aside>';
     const panel = document.getElementById('catalog')!; const button = document.getElementById('open') as HTMLButtonElement;
     const view = new NpcCatalogView(panel, button);
-    view.update([{ id: 'npc-1', name: 'Mira', fields: [{ label: 'Ocupação', value: 'Ferreira' }] }]);
+    view.update([{ id: 'npc-1', name: 'Mira', fields: [], body: '## Ofício\n**Ferreira**' }]);
     button.click(); expect(panel.hidden).toBe(false);
     (panel.querySelector('.npc-catalog-item') as HTMLButtonElement).click();
-    expect(panel.querySelector('article')?.textContent).toContain('Ferreira');
+    expect(panel.querySelector('article strong')?.textContent).toBe('Ferreira');
     view.update([]); expect(panel.textContent).not.toContain('Ferreira'); expect(panel.textContent).not.toContain('Mira');
   });
   it('renders public text literally rather than executing HTML or resolving note embeds', () => {

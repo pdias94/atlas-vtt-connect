@@ -2,20 +2,20 @@ import { FuzzySuggestModal, Modal, Notice, Setting, TFile, type App, type Plugin
 import { OnlineSessionService } from '../app/online/OnlineSessionService';
 import { onlineSessionStore } from '../app/online/onlineSessionStore';
 import type { GmSession } from '../app/online/GmSession';
-import { catalogParts, NPC_FIELDS, NPC_LABELS, NPC_LIMITS, publicNpc, type NpcDraft, type PublicNpc } from '../app/online/npcCatalog';
+import { catalogParts, NPC_LIMITS, publicNpc, type NpcDraft, type PublicNpc } from '../app/online/npcCatalog';
+
+import { renderNoteMarkdown } from '../../online-client/noteMarkdown.mts';
 
 const CATALOG_FILE = 'atlas-vtt/npc-catalog.json';
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 function newDraft(note: TFile): NpcDraft {
-  return { id: crypto.randomUUID(), notePath: note.path, name: note.basename, published: false, portraitPath: '', showPortrait: true,
-    values: { occupation: '', location: '', appearance: '', description: '' }, shown: { occupation: true, location: true, appearance: true, description: true } };
+  return { id: crypto.randomUUID(), notePath: note.path, name: note.basename, published: false, portraitPath: '', showPortrait: true };
 }
 function validDraft(value: unknown): value is NpcDraft {
   if (!value || typeof value !== 'object') return false;
   const d = value as NpcDraft;
   return typeof d.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(d.id) && typeof d.name === 'string' && d.name.length <= NPC_LIMITS.name
-    && typeof d.notePath === 'string' && typeof d.portraitPath === 'string' && typeof d.published === 'boolean' && typeof d.showPortrait === 'boolean'
-    && !!d.values && !!d.shown && NPC_FIELDS.every((key) => typeof d.values[key] === 'string' && d.values[key].length <= NPC_LIMITS.value && typeof d.shown[key] === 'boolean');
+    && typeof d.notePath === 'string' && typeof d.portraitPath === 'string' && typeof d.published === 'boolean' && typeof d.showPortrait === 'boolean';
 }
 class FilePicker extends FuzzySuggestModal<TFile> {
   constructor(app: App, private readonly images: boolean, private readonly choose: (file: TFile) => void) { super(app); this.setPlaceholder(images ? 'Escolha um retrato do cofre' : 'Escolha a nota do NPC'); }
@@ -42,12 +42,31 @@ export class NpcCatalogManager {
       if (await this.app.vault.adapter.exists(CATALOG_FILE)) {
         const raw: unknown = JSON.parse(await this.app.vault.adapter.read(CATALOG_FILE));
         const data = raw as { version?: unknown; entries?: unknown } | null;
-        if (data?.version !== 1 || !Array.isArray(data.entries) || data.entries.length > NPC_LIMITS.entries || !data.entries.every(validDraft)
+        if ((data?.version !== 1 && data?.version !== 2) || !Array.isArray(data.entries) || data.entries.length > NPC_LIMITS.entries || !data.entries.every(validDraft)
           || new Set(data.entries.map((entry: NpcDraft) => entry.id)).size !== data.entries.length) throw new Error('Formato de catálogo inválido.');
-        this.drafts = data.entries;
+        this.drafts = data.entries.map((entry: NpcDraft) => ({ id: entry.id, notePath: entry.notePath, name: entry.name, published: data.version === 2 && entry.published, portraitPath: entry.portraitPath, showPortrait: entry.showPortrait }));
+        if (data.version === 1) {
+          await this.persist(this.drafts);
+          new Notice('O catálogo agora usa as notas. Confira a prévia e libere novamente os personagens; esconda os segredos entre %% e %%.', 15000);
+        }
       }
       await this.refresh();
     } catch (error) { this.loadError = true; new Notice(`Não foi possível ler ${CATALOG_FILE}. Restaure o arquivo antes de salvar o catálogo. ${String(error)}`, 10000); }
+    this.plugin.registerEvent(this.app.vault.on('modify', (file) => {
+      if (this.drafts.some((entry) => entry.notePath === file.path || entry.portraitPath === file.path)) void this.refresh();
+    }));
+    this.plugin.registerEvent(this.app.vault.on('delete', (file) => {
+      if (this.drafts.some((entry) => entry.notePath === file.path)) void this.refresh();
+    }));
+    this.plugin.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
+      if (!this.drafts.some((entry) => entry.notePath === oldPath || entry.portraitPath === oldPath)) return;
+      const next = this.entries();
+      for (const entry of next) {
+        if (entry.notePath === oldPath) { entry.notePath = file.path; if (file instanceof TFile) entry.name = file.basename; }
+        if (entry.portraitPath === oldPath) entry.portraitPath = file.path;
+      }
+      void this.persist(next).then(() => this.refresh()).catch((error: unknown) => new Notice(String(error)));
+    }));
     this.stopStore = onlineSessionStore.subscribe(() => this.syncSession()); this.syncSession();
   }
   open(): void { new CatalogModal(this).open(); }
@@ -67,11 +86,19 @@ export class NpcCatalogManager {
     const next: PublicNpc[] = [];
     for (const draft of copy(this.drafts)) {
       if (!draft.published) continue;
-      const portrait = draft.showPortrait && draft.portraitPath ? await this.portrait(draft.portraitPath) : undefined;
-      const entry = publicNpc(draft, portrait); if (entry) next.push(entry);
+      const entry = await this.preview(draft); if (entry) next.push(entry);
     }
     if (generation !== this.generation) return;
     this.published = next.sort((a, b) => a.name.localeCompare(b.name)); this.nextRevision(); this.broadcast();
+  }
+  async preview(draft: NpcDraft): Promise<PublicNpc | null> {
+    const file = this.app.vault.getAbstractFileByPath(draft.notePath);
+    if (!(file instanceof TFile) || file.extension !== 'md') return null;
+    try {
+      const markdown = await this.app.vault.read(file);
+      const portrait = draft.showPortrait && draft.portraitPath ? await this.portrait(draft.portraitPath) : undefined;
+      return publicNpc({ ...draft, name: file.basename }, markdown, portrait);
+    } catch { return null; }
   }
   private async portrait(filePath: string): Promise<string | undefined> {
     const file = this.app.vault.getAbstractFileByPath(filePath);
@@ -95,7 +122,7 @@ export class NpcCatalogManager {
   async remove(id: string): Promise<void> { if (this.loadError) throw new Error('Restaure o catálogo antes de alterá-lo.'); await this.persist(this.drafts.filter((entry) => entry.id !== id)); await this.refresh(); }
   private async persist(next: NpcDraft[]): Promise<void> {
     if (!await this.app.vault.adapter.exists('atlas-vtt')) await this.app.vault.adapter.mkdir('atlas-vtt');
-    const json = JSON.stringify({ version: 1, entries: next }, null, 2) + '\n';
+    const json = JSON.stringify({ version: 2, entries: next }, null, 2) + '\n';
     if (await this.app.vault.adapter.exists(CATALOG_FILE)) await this.app.vault.adapter.write(CATALOG_FILE + '.bak', await this.app.vault.adapter.read(CATALOG_FILE));
     await this.app.vault.adapter.write(CATALOG_FILE, json); this.drafts = copy(next);
   }
@@ -109,7 +136,7 @@ class CatalogModal extends Modal {
   onOpen(): void { this.modalEl.addClass('connect-npc-manager'); this.draw(); }
   private draw(): void {
     const el = this.contentEl; el.empty(); el.createEl('h2', { text: 'Personagens para os jogadores' });
-    el.createEl('p', { text: 'Escolha os NPCs e escreva somente o que o grupo pode saber. O texto das notas do mestre nunca é copiado automaticamente. Use o menu de personagens na página dos jogadores para consultar o catálogo.' });
+    el.createEl('p', { text: 'Escolha quais notas os jogadores podem abrir. O texto da própria nota será exibido; esconda suas anotações entre %% e %%. As propriedades YAML ficam ocultas. Alterações nas notas são atualizadas automaticamente.' });
     const entries = this.manager.entries().sort((a, b) => a.name.localeCompare(b.name));
     new Setting(el).setName('Personagem cadastrado').addDropdown((drop) => {
       drop.addOption('', 'Selecione um personagem…'); for (const entry of entries) drop.addOption(entry.id, `${entry.published ? '●' : '○'} ${entry.name}`);
@@ -117,14 +144,20 @@ class CatalogModal extends Modal {
     }).addButton((button) => button.setButtonText('Adicionar personagem').onClick(() => new FilePicker(this.app, false, (file) => { this.draft = newDraft(file); this.draw(); }).open()));
     const d = this.draft; if (!d) return;
     el.createEl('p', { text: `Nota vinculada (somente para o mestre): ${d.notePath}` });
-    new Setting(el).setName('Nome público').addText((text) => { text.setValue(d.name).onChange((value) => { d.name = value.slice(0, NPC_LIMITS.name); }); text.inputEl.maxLength = NPC_LIMITS.name; });
+    new Setting(el).setName('Editar a ficha original').addButton((button) => button.setButtonText('Abrir nota').onClick(() => { void this.app.workspace.openLinkText(d.notePath, '', true); }));
     new Setting(el).setName('Disponível aos jogadores').setDesc('Desative para retirar este personagem do catálogo. Salve para aplicar.').addToggle((toggle) => toggle.setValue(d.published).onChange((value) => { d.published = value; }));
     new Setting(el).setName('Exibir retrato').addToggle((toggle) => toggle.setValue(d.showPortrait).onChange((value) => { d.showPortrait = value; }));
     new Setting(el).setName('Imagem do retrato').setDesc(d.portraitPath || 'Nenhuma imagem selecionada.').addButton((button) => button.setButtonText('Escolher imagem').onClick(() => new FilePicker(this.app, true, (file) => { d.portraitPath = file.path; this.draw(); }).open()));
-    for (const key of NPC_FIELDS) {
-      new Setting(el).setName(NPC_LABELS[key]).setDesc('Somente o conteúdo escrito aqui será enviado, e apenas se a chave estiver ligada.').addToggle((toggle) => toggle.setValue(d.shown[key]).onChange((value) => { d.shown[key] = value; }))
-        .addTextArea((text) => { text.setValue(d.values[key]).onChange((value) => { d.values[key] = value.slice(0, NPC_LIMITS.value); }); text.inputEl.rows = key === 'description' ? 5 : 2; text.inputEl.maxLength = NPC_LIMITS.value; });
-    }
+    el.createEl('h3', { text: 'Prévia para os jogadores' });
+    const preview = el.createDiv();
+    preview.setText('Carregando…');
+    void this.manager.preview({ ...d, published: true }).then((entry) => {
+      if (!preview.isConnected) return;
+      preview.empty();
+      if (!entry) { preview.setText('Nota indisponível ou propriedades incompletas.'); return; }
+      renderNoteMarkdown(entry.body ?? '', preview);
+      if (entry.cut) preview.createEl('p', { text: 'Texto limitado a 96 quilobytes.' });
+    });
     new Setting(el).addButton((button) => button.setButtonText('Salvar e atualizar jogadores').setCta().onClick(() => { void this.perform(() => this.manager.save(d)); }))
       .addButton((button) => button.setButtonText('Remover do catálogo').onClick(() => { void this.perform(async () => { await this.manager.remove(d.id); this.draft = null; }); }));
     el.createEl('p', { text: 'Os perfis ficam neste cofre, não na página web. Uma cópia anterior do catálogo é preservada em npc-catalog.json.bak.' });

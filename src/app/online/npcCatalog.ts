@@ -1,3 +1,4 @@
+import { pinNote, withoutFrontmatter, PIN_NOTE_LIMITS } from './tools/pinNotes';
 /** Public NPC data only. No note paths, frontmatter, statblocks or GM text cross the wire. */
 export const NPC_LIMITS = { entries: 50, name: 100, value: 3000, portrait: 50000 } as const;
 export const NPC_FIELDS = ['occupation', 'location', 'appearance', 'description'] as const;
@@ -6,16 +7,22 @@ export const NPC_LABELS: Record<NpcField, string> = { occupation: 'Ocupação', 
 export interface NpcDraft {
   id: string; notePath: string; name: string; published: boolean;
   portraitPath: string; showPortrait: boolean;
-  values: Record<NpcField, string>; shown: Record<NpcField, boolean>;
+  values?: Record<NpcField, string>; shown?: Record<NpcField, boolean>;
 }
-export interface PublicNpc { id: string; name: string; portrait?: string; fields: Array<{ label: string; value: string }> }
+export interface PublicNpc { id: string; name: string; portrait?: string; body?: string; cut?: true; fields: Array<{ label: string; value: string }> }
 export interface NpcCatalogPart { revision: number; part: number; parts: number; entries: PublicNpc[] }
-export function publicNpc(draft: NpcDraft, portrait?: string): PublicNpc | null {
+export function publicNpc(draft: NpcDraft, markdown = '', portrait?: string): PublicNpc | null {
   if (!draft.published || !draft.name.trim()) return null;
+  const source = markdown.replace(/^\uFEFF/, '');
+  const stripped = withoutFrontmatter(source);
+  // An unfinished properties block must never become player text.
+  if (/^---\r?\n/.test(stripped)) return null;
+  const note = pinNote(draft.name, stripped);
   return {
-    id: draft.id, name: draft.name.trim().slice(0, NPC_LIMITS.name),
+    id: draft.id, name: draft.name.trim().slice(0, NPC_LIMITS.name), body: note.body,
+    ...(note.cut ? { cut: true as const } : {}),
     ...(draft.showPortrait && portrait && validPortrait(portrait) ? { portrait } : {}),
-    fields: NPC_FIELDS.filter((key) => draft.shown[key] && draft.values[key].trim()).map((key) => ({ label: NPC_LABELS[key], value: draft.values[key].trim().slice(0, NPC_LIMITS.value) })),
+    fields: [],
   };
 }
 export function validPortrait(value: unknown): value is string {
@@ -23,10 +30,12 @@ export function validPortrait(value: unknown): value is string {
 }
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 function validNpc(value: unknown): value is PublicNpc {
-  if (!record(value) || Object.keys(value).some((key) => !['id', 'name', 'portrait', 'fields'].includes(key))) return false;
+  if (!record(value) || Object.keys(value).some((key) => !['id', 'name', 'portrait', 'fields', 'body', 'cut'].includes(key))) return false;
   return typeof value.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value.id)
     && typeof value.name === 'string' && value.name.length > 0 && value.name.length <= NPC_LIMITS.name
     && (value.portrait === undefined || validPortrait(value.portrait))
+    && (value.body === undefined || (typeof value.body === 'string' && new TextEncoder().encode(value.body).length <= PIN_NOTE_LIMITS.bodyBytes))
+    && (value.cut === undefined || value.cut === true)
     && Array.isArray(value.fields) && value.fields.length <= NPC_FIELDS.length
     && value.fields.every((field: unknown) => record(field) && Object.keys(field).every((key) => key === 'label' || key === 'value')
       && typeof field.label === 'string' && Object.values(NPC_LABELS).includes(field.label)

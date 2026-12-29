@@ -1,35 +1,21 @@
-# Catálogo de NPCs — fork de pdias94
+# Catálogo de personagens
 
-Esta versão mantém o Connect original e acrescenta um catálogo público de personagens na página web dos jogadores. Não é necessário colocar o NPC no mapa ou entregar seu token a um jogador.
+Abra **Ctrl+P → Catálogo de NPCs para jogadores**, ou o botão de pessoas da barra lateral.
 
-## Para o mestre
+1. Adicione a nota do personagem.
+2. Edite a própria nota: tudo fora de `%% ... %%` será visível. Comentários podem ocupar várias linhas. Um comentário sem fechamento oculta até o fim da nota.
+3. Confira a **Prévia para os jogadores**, selecione um retrato se desejar e marque **Disponível aos jogadores**.
+4. Salve. Alterações posteriores na nota são transmitidas automaticamente.
 
-1. No Obsidian, abra **Ctrl+P → Connect for Atlas VTT (pdias94): Catálogo de NPCs para jogadores**. Também existe um botão de pessoas na barra lateral.
-2. Clique em **Adicionar personagem** e selecione a nota correspondente no cofre. Apenas o nome do arquivo é usado como sugestão; a história e as notas do mestre não são copiadas.
-3. Escolha o nome público e, se desejar, uma imagem do cofre.
-4. Preencha os campos **Ocupação**, **Localização**, **Aparência** e **O que sabemos**.
-5. Ligue somente os campos que os jogadores podem ler e marque **Disponível aos jogadores**.
-6. Clique em **Salvar e atualizar jogadores**. A lista é atualizada durante a sessão.
+Não há campos de descrição duplicados. O título vem do nome da nota. As propriedades YAML, comentários HTML e incorporações de outras notas ou imagens não são enviados. O Markdown é exibido com formatação; links mostram seu texto, sem abrir outras notas. Retratos continuam opcionais. Textos acima de 96 KB são cortados com aviso.
 
-Desative **Disponível aos jogadores** para retirar o NPC da lista, ou use **Remover do catálogo** para excluir seu cadastro público. Isso não apaga a nota ou o token.
+Na primeira atualização, cadastros antigos são preservados, mas precisam ser liberados novamente após conferir os segredos na prévia. A versão anterior é salva em `atlas-vtt/npc-catalog.json.bak`.
 
-Os cadastros ficam em `atlas-vtt/npc-catalog.json`, dentro do cofre. O arquivo anterior é preservado em `atlas-vtt/npc-catalog.json.bak`. Esses arquivos não são publicados junto da página web.
+Remover um personagem do catálogo não apaga a ficha nem altera seu token. Notas renomeadas mantêm o cadastro; notas apagadas deixam de ser exibidas.
 
-## Para os jogadores
+Os jogadores acessam o botão **Personagens** na página da sessão. Somente jogadores admitidos recebem o conteúdo. A lista é limpa ao encerrar a conexão. As notas não são hospedadas no GitHub Pages.
 
-Entre normalmente pelo novo link da sessão. O botão **Personagens**, no alto da tela, abre a lista, com busca por nome. Clique em um personagem para consultar os campos liberados pelo mestre. Nenhuma ficha de combate é liberada por esse catálogo.
-
-A lista é enviada somente depois que o mestre autoriza a entrada. Ela é atualizada quando o mestre salva alterações e limpa quando a sessão termina ou a conexão é interrompida. Os dados ficam na memória dessa página, sem um catálogo de campanha hospedado no GitHub Pages.
-
-Retratos são miniaturas produzidas localmente; somente a miniatura liberada é transmitida. O conteúdo público é texto simples: código HTML e links de notas do Obsidian não são executados nem resolvidos.
-
-## Página web e instalação
-
-- Página desta versão: `https://pdias94.github.io/atlas-vtt-connect/`.
-- Código do fork: `https://github.com/pdias94/atlas-vtt-connect`.
-- Origem: `https://github.com/evolJoaoBento/atlas-vtt-connect`.
-- Licença mantida: AGPL-3.0-only, com os créditos e avisos do projeto original.
-
-O ID instalado continua sendo `atlas-vtt-connect`, para preservar as configurações existentes e evitar duas versões ativas ao mesmo tempo. O nome exibido identifica o fork. O endereço padrão dos jogadores passa a ser o de pdias94; endereços personalizados que não sejam os antigos padrões do criador são preservados.
-
-O build do plugin é `npm run build`. O da página dos jogadores é `npm run build:page`, publicado pelo workflow de GitHub Pages do repositório. A primeira versão do catálogo aparece no cliente web; clientes que usam somente a interface de jogador do Obsidian continuam com os recursos originais.
+Página: https://pdias94.github.io/atlas-vtt-connect/
+Código: https://github.com/pdias94/atlas-vtt-connect
+Origem: https://github.com/evolJoaoBento/atlas-vtt-connect
+Licença: AGPL-3.0-only. Os créditos originais são preservados.

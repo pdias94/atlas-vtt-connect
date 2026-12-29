@@ -6,11 +6,14 @@ const draft = (): NpcDraft => ({ id: 'npc-example', notePath: 'secret/GM-only.md
   values: { occupation: 'Ferreira', location: 'Aldeia', appearance: 'Cabelos claros.', description: 'SECRET_NOT_RELEASED' },
   shown: { occupation: true, location: false, appearance: true, description: false } });
 describe('NPC catalogue', () => {
-  it('sends only fields explicitly published by the GM, without vault paths or private text', () => {
-    const entry = publicNpc(draft(), 'data:image/png;base64,AAAA');
-    expect(entry).toEqual({ id: 'npc-example', name: 'Mira', fields: [{ label: 'Ocupação', value: 'Ferreira' }, { label: 'Aparência', value: 'Cabelos claros.' }] });
+  it('publishes the existing note without comments, properties or embedded notes', () => {
+    const source = '\uFEFF---\nprivate: SECRET_YAML\n---\n# Mira\nFerreira. %% SECRET_INLINE %%\n%%\nSECRET_MULTILINE\n%%\n<!-- SECRET_HTML -->\n![[private.md]]\n**Amigável**.\n%% SECRET_UNCLOSED';
+    const entry = publicNpc(draft(), source, 'data:image/png;base64,AAAA');
+    expect(entry?.body).toBe('# Mira\nFerreira. \n\n**Amigável**.');
     expect(JSON.stringify(entry)).not.toMatch(/SECRET|private|secret|notePath|portraitPath/);
-    expect(publicNpc({ ...draft(), published: false })).toBeNull();
+    expect(entry?.fields).toEqual([]);
+    expect(publicNpc({ ...draft(), published: false }, source)).toBeNull();
+    expect(publicNpc(draft(), '---\nprivate: unfinished')).toBeNull();
   });
   it('transports bounded parts and rejects remote images, extra private fields and invalid sizes', () => {
     const entry = publicNpc(draft())!; const part = catalogParts([entry], 2)[0]!;
@@ -34,8 +37,9 @@ describe('NPC catalogue', () => {
     inbox.receive(catalogParts([first], 13)[0]!); inbox.clear(); expect(shown).toEqual([]);
   });
   it('never exceeds the control message limit, even with a portrait and all fields', () => {
-    const d = draft(); d.showPortrait = true; for (const key of Object.keys(d.values) as Array<keyof typeof d.values>) { d.values[key] = 'x'.repeat(3000); d.shown[key] = true; }
-    const entry = publicNpc(d, 'data:image/webp;base64,' + 'A'.repeat(48000))!;
+    const d = draft(); d.showPortrait = true;
+    const entry = publicNpc(d, 'é'.repeat(100000), 'data:image/webp;base64,' + 'A'.repeat(48000))!;
+    expect(entry.cut).toBe(true);
     const entries = Array.from({ length: 50 }, (_, i) => ({ ...entry, id: `npc-${i}` }));
     for (const part of catalogParts(entries, 1)) expect(new TextEncoder().encode(encodeControl({ v: 1, type: 'npc-catalog', ...part })).length).toBeLessThan(256 * 1024);
   });
