@@ -78,4 +78,16 @@ describe('note-based NPC catalogue', () => {
     manager.dispose();
   });
 
+  it('reloads quests added externally while the plugin is already running', async () => {
+    const { app, files } = setup(2);
+    const plugin = { app, registerEvent: vi.fn() } as unknown as Plugin;
+    const manager = new NpcCatalogManager(plugin, true);
+    await manager.load();
+    expect(manager.entries()).toEqual([]);
+    files.set('atlas-vtt/quest-catalog.json', JSON.stringify({ version: 2, entries: [entry] }));
+    await (manager as unknown as { reloadRegistry(): Promise<void> }).reloadRegistry();
+    expect(manager.entries()).toEqual([entry]);
+    manager.dispose();
+  });
+
 });

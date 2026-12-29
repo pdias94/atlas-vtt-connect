@@ -54,7 +54,11 @@ export class NpcCatalogManager {
       }
       await this.refresh();
     } catch (error) { this.loadError = true; new Notice(`Não foi possível ler ${this.catalogFile}. Restaure o arquivo antes de salvar o catálogo. ${String(error)}`, 10000); }
+    this.plugin.registerEvent(this.app.vault.on('create', (file) => {
+      if (file.path === this.catalogFile) void this.reloadRegistry();
+    }));
     this.plugin.registerEvent(this.app.vault.on('modify', (file) => {
+      if (file.path === this.catalogFile) { void this.reloadRegistry(); return; }
       if (this.drafts.some((entry) => entry.notePath === file.path || entry.portraitPath === file.path)) void this.refresh();
     }));
     this.plugin.registerEvent(this.app.vault.on('delete', (file) => {
@@ -71,7 +75,18 @@ export class NpcCatalogManager {
     }));
     this.stopStore = onlineSessionStore.subscribe(() => this.syncSession()); this.syncSession();
   }
-  open(): void { new CatalogModal(this).open(); }
+  open(): void { void this.reloadRegistry().then(() => new CatalogModal(this).open()); }
+  private async reloadRegistry(): Promise<void> {
+    try {
+      if (!await this.app.vault.adapter.exists(this.catalogFile)) return;
+      const data: unknown = JSON.parse(await this.app.vault.adapter.read(this.catalogFile));
+      if (!data || typeof data !== 'object' || !('version' in data) || data.version !== 2 || !('entries' in data) || !Array.isArray(data.entries)
+        || data.entries.length > NPC_LIMITS.entries || !data.entries.every(validDraft)
+        || new Set(data.entries.map((entry: NpcDraft) => entry.id)).size !== data.entries.length) throw new Error('Formato de catálogo inválido.');
+      this.drafts = copy(data.entries); this.loadError = false;
+      await this.refresh();
+    } catch (error) { new Notice(`Não foi possível atualizar o catálogo: ${String(error)}`, 10000); }
+  }
   private syncSession(): void {
     const current = OnlineSessionService.forApp(this.app)?.session ?? null;
     if (current === this.session) return;
