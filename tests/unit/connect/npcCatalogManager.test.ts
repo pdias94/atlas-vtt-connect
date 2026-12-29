@@ -33,4 +33,33 @@ describe('note-based NPC catalogue', () => {
     expect(await manager.preview(entry)).toBeNull();
     manager.dispose();
   });
+  it('uses the linked note image unless explicitly overridden or hidden', async () => {
+    const { manager, files } = setup(2);
+    files.set('portrait.png', 'image'); files.set('other.png', 'other');
+    files.set(entry.notePath, '---\nimage: portrait.png\n---\nPublic');
+    const portrait = vi.spyOn(manager as unknown as { portrait(path: string): Promise<string> }, 'portrait').mockResolvedValue('data:image/png;base64,AAAA');
+    await manager.preview({ ...entry, showPortrait: true });
+    expect(portrait).toHaveBeenLastCalledWith('portrait.png');
+    await manager.preview({ ...entry, showPortrait: true, portraitPath: 'other.png' });
+    expect(portrait).toHaveBeenLastCalledWith('other.png');
+    portrait.mockClear();
+    await manager.preview({ ...entry, showPortrait: false });
+    expect(portrait).not.toHaveBeenCalled();
+    manager.dispose();
+  });
+  it('uses visible image embeds but never comments or remote images', async () => {
+    const { manager, files } = setup(2);
+    files.set('portrait.png', 'image');
+    const portrait = vi.spyOn(manager as unknown as { portrait(path: string): Promise<string> }, 'portrait').mockResolvedValue('data:image/png;base64,AAAA');
+    files.set(entry.notePath, '%% ![[secret.png]] %%\n![[portrait.png|200]]');
+    expect((await manager.preview({ ...entry, showPortrait: true }))?.portrait).toBeDefined();
+    expect(portrait).toHaveBeenCalledWith('portrait.png');
+    portrait.mockClear(); files.set(entry.notePath, '%% ![[portrait.png]] %%');
+    await manager.preview({ ...entry, showPortrait: true });
+    files.set(entry.notePath, '![](https://example.com/image.png)');
+    await manager.preview({ ...entry, showPortrait: true });
+    expect(portrait).not.toHaveBeenCalled();
+    manager.dispose();
+  });
+
 });

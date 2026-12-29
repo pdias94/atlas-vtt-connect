@@ -1,9 +1,10 @@
-import { FuzzySuggestModal, Modal, Notice, Setting, TFile, type App, type Plugin } from 'obsidian';
+import { FuzzySuggestModal, Modal, Notice, Setting, TFile, parseYaml, type App, type Plugin } from 'obsidian';
 import { OnlineSessionService } from '../app/online/OnlineSessionService';
 import { onlineSessionStore } from '../app/online/onlineSessionStore';
 import type { GmSession } from '../app/online/GmSession';
 import { catalogParts, NPC_LIMITS, publicNpc, type NpcDraft, type PublicNpc } from '../app/online/npcCatalog';
 
+import { withoutComments, withoutFrontmatter } from '../app/online/tools/pinNotes';
 import { renderNoteMarkdown } from '../../online-client/noteMarkdown.mts';
 
 const CATALOG_FILE = 'atlas-vtt/npc-catalog.json';
@@ -96,9 +97,31 @@ export class NpcCatalogManager {
     if (!(file instanceof TFile) || file.extension !== 'md') return null;
     try {
       const markdown = await this.app.vault.read(file);
-      const portrait = draft.showPortrait && draft.portraitPath ? await this.portrait(draft.portraitPath) : undefined;
+      const portraitPath = draft.portraitPath || this.notePortrait(file, markdown);
+      const portrait = draft.showPortrait && portraitPath ? await this.portrait(portraitPath) : undefined;
       return publicNpc({ ...draft, name: file.basename }, markdown, portrait);
     } catch { return null; }
+  }
+  private notePortrait(file: TFile, markdown: string): string {
+    const source = markdown.replace(/^\uFEFF/, '');
+    let image = '';
+    const header = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(source);
+    if (header) {
+      try {
+        const properties: unknown = parseYaml(header[1]!);
+        if (properties && typeof properties === 'object' && 'image' in properties && typeof properties.image === 'string') image = properties.image;
+      } catch { /* Invalid properties must not prevent publishing the public note. */ }
+    }
+    if (!image) {
+      const visible = withoutComments(withoutFrontmatter(source));
+      image = /!\[\[([^\]\n]+)\]\]/.exec(visible)?.[1]?.split('|')[0] ?? /!\[[^\]\n]*\]\(([^)\n]+)\)/.exec(visible)?.[1] ?? '';
+    }
+    image = image.trim().replace(/^!?(?:\[\[)(.*?)\]\]$/, '$1').split('|')[0]?.trim() ?? '';
+    if (!image || /^(?:[a-z]+:|\/\/)/i.test(image)) return '';
+    try { image = decodeURIComponent(image.replace(/^<|>$/g, '')); } catch { return ''; }
+    const direct = this.app.vault.getAbstractFileByPath(image);
+    const resolved = direct instanceof TFile ? direct : this.app.metadataCache.getFirstLinkpathDest(image, file.path);
+    return resolved instanceof TFile && /^(png|jpg|jpeg|webp)$/i.test(resolved.extension) ? resolved.path : '';
   }
   private async portrait(filePath: string): Promise<string | undefined> {
     const file = this.app.vault.getAbstractFileByPath(filePath);
@@ -147,7 +170,7 @@ class CatalogModal extends Modal {
     new Setting(el).setName('Editar a ficha original').addButton((button) => button.setButtonText('Abrir nota').onClick(() => { void this.app.workspace.openLinkText(d.notePath, '', true); }));
     new Setting(el).setName('Disponível aos jogadores').setDesc('Desative para retirar este personagem do catálogo. Salve para aplicar.').addToggle((toggle) => toggle.setValue(d.published).onChange((value) => { d.published = value; }));
     new Setting(el).setName('Exibir retrato').addToggle((toggle) => toggle.setValue(d.showPortrait).onChange((value) => { d.showPortrait = value; }));
-    new Setting(el).setName('Imagem do retrato').setDesc(d.portraitPath || 'Nenhuma imagem selecionada.').addButton((button) => button.setButtonText('Escolher imagem').onClick(() => new FilePicker(this.app, true, (file) => { d.portraitPath = file.path; this.draw(); }).open()));
+    new Setting(el).setName('Imagem do retrato').setDesc(d.portraitPath || 'Usa a imagem da ficha ou da parte visível da nota.').addButton((button) => button.setButtonText('Escolher imagem').onClick(() => new FilePicker(this.app, true, (file) => { d.portraitPath = file.path; this.draw(); }).open()));
     el.createEl('h3', { text: 'Prévia para os jogadores' });
     const preview = el.createDiv();
     preview.setText('Carregando…');
@@ -155,6 +178,7 @@ class CatalogModal extends Modal {
       if (!preview.isConnected) return;
       preview.empty();
       if (!entry) { preview.setText('Nota indisponível ou propriedades incompletas.'); return; }
+      if (entry.portrait) preview.createEl('img', { attr: { src: entry.portrait, alt: entry.name, width: '160' } });
       renderNoteMarkdown(entry.body ?? '', preview);
       if (entry.cut) preview.createEl('p', { text: 'Texto limitado a 96 quilobytes.' });
     });

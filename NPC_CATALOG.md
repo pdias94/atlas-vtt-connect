@@ -19,3 +19,5 @@ Página: https://pdias94.github.io/atlas-vtt-connect/
 Código: https://github.com/pdias94/atlas-vtt-connect
 Origem: https://github.com/evolJoaoBento/atlas-vtt-connect
 Licença: AGPL-3.0-only. Os créditos originais são preservados.
+
+O retrato usa a imagem escolhida no catálogo; se não houver uma, usa a propriedade `image` da ficha ou a primeira imagem local incorporada na parte pública da nota. Imagens dentro de comentários não são usadas. O botão Exibir retrato controla todas essas opções.
