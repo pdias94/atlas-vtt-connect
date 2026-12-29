@@ -763,8 +763,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .table .turn-banner { z-index: 10; }
 
 /* NPC profiles explicitly released by the GM (pdias94 fork). */
-.npc-catalog-panel { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 90px); z-index: 50; }
-.npc-catalog-body { padding: 16px; overflow-y: auto; }
+.npc-catalog-panel { top: 0; bottom: 0; width: min(480px, 100%); max-height: none; box-sizing: border-box; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; overflow: hidden; border-radius: 0; z-index: 50; }
+.npc-catalog-body { min-height: 0; padding: 16px; overflow-y: auto; }
 .npc-catalog-body input { width: 100%; box-sizing: border-box; margin-bottom: 12px; }
 .npc-catalog-list { display: flex; flex-direction: column; gap: 8px; }
 .npc-catalog-item { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; }
