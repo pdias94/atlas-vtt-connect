@@ -125,7 +125,7 @@ export class DiceHost implements SessionHandler {
   /** The latest rolls, newest first. */
   private readonly history: LoggedRoll[] = [];
   /** The player whose roll Atlas is rolling now: the feed hears it before `roll` returns, so before its id is known. */
-  private rolling: { playerId: string; name: string } | null = null;
+  private rolling: { playerId: string; name: string; advantage?: AdvantageSide } | null = null;
   private readonly stops: Array<() => void> = [];
   private sheets: SheetRollLabels | null = null;
 
@@ -166,8 +166,10 @@ export class DiceHost implements SessionHandler {
       console.warn('[Atlas VTT Connect] A player roll was ignored: Atlas does not roll that formula.');
       return;
     }
-    // A side the player chose in the tray goes with the roll, as one from a sheet does.
-    this.rollFor(player, formula, message.advantage ? { advantage: message.advantage } : {});
+    // A tray d20 always uses explicit keep-high/low notation, independent of the collection's dice-set settings.
+    const side = message.dice.d20 === 1 && Object.values(message.dice).reduce((sum, count) => sum + count, 0) === 1 ? message.advantage : undefined;
+    const applied = side ? foldedRequest({ formula, advantage: side }).formula : formula;
+    this.rollFor(player, applied, {}, side);
   }
 
   /**
@@ -175,10 +177,10 @@ export class DiceHost implements SessionHandler {
    * their sheet it was rolled from and with its side (`extras`); false when it went over their rolls a second or Atlas
    * refused it.
    */
-  rollFor(player: SessionPlayer, formula: string, extras: SheetRollExtras = {}): boolean {
+  rollFor(player: SessionPlayer, formula: string, extras: SheetRollExtras = {}, traySide?: AdvantageSide): boolean {
     if (!this.limit.allow(player.playerId, Date.now())) return false;
     const label = player.name.slice(0, MAX_ROLLED_BY);
-    this.rolling = { playerId: player.playerId, name: label };
+    this.rolling = { playerId: player.playerId, name: label, ...(traySide ? { advantage: traySide } : {}) };
     try {
       // The map of the player's own scene: what they see, live or parked; none while they have no scene.
       this.options.roll({ formula, mapPath: this.options.projection.slotOf(player.playerId)?.mapPath || null, rolledBy: label, ...extras });
@@ -232,7 +234,8 @@ export class DiceHost implements SessionHandler {
     // A roll from a player's sheet reads "Anna: Dagger" in the players' log, as Atlas's toast names its ability.
     const ability = result.rolledBy ? result.source?.abilityName?.trim() : undefined;
     const roller = result.rolledBy ? playerName(result.rolledBy) : GM_ROLLER_NAME;
-    const base = diceLogEntry(result, ability ? `${roller}: ${ability}` : roller);
+    const tagged = this.rolling?.advantage && result.rolledBy === this.rolling.name ? { ...result, advantage: this.rolling.advantage } : result;
+    const base = diceLogEntry(tagged, ability ? `${roller}: ${ability}` : roller);
     if (!base) return;
     const { rolling } = this;
     const rolledBy = rolling && result.rolledBy === rolling.name ? rolling.playerId : null;

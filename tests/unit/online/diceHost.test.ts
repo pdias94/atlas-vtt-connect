@@ -2,7 +2,7 @@ import type { DiceRules } from '@atlas-vtt/api-types';
 import { persistableDiceLog, rollFormula } from '@atlas-vtt/shared/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DICE_LIMITS } from '../../../src/app/online/tools/toolMessages';
-import { foldedRequest } from '../../../src/app/online/tools/DiceHost';
+import { DiceHost, foldedRequest } from '../../../src/app/online/tools/DiceHost';
 import { TAVERN_MAP } from './presentedFixtures';
 import { toolsWorld } from './toolsFixtures';
 import { HUB_PATHS, onHubPath } from './hubPath';
@@ -71,6 +71,24 @@ describe.each(HUB_PATHS)('DiceHost, $atlas', ({ tabs }) => {
     // Nothing is stored: a player's roll stays in the live log, out of the map file's.
     expect(persistableDiceLog(w.logged)).toEqual([]);
     w.finish();
+  });
+
+  it('sends explicit keep-high or keep-low tray formulas instead of relying on dice-set advantage settings', () => {
+    const roll = vi.fn(() => rollFormula('d20'));
+    const host = new DiceHost({
+      session: {} as never, projection: { slotOf: () => null } as never,
+      roll, feed: {} as never,
+    });
+    const player = { playerId: 'test', name: 'A' } as never;
+    host.onMessage(player, { v: 1, type: 'dice-roll', dice: { d20: 1 }, modifier: 2, advantage: 'advantage' });
+    expect(roll).toHaveBeenLastCalledWith(expect.objectContaining({ formula: '2d20kh1+2', rolledBy: 'A' }));
+    host.onMessage(player, { v: 1, type: 'dice-roll', dice: { d20: 1 }, modifier: 2, advantage: 'disadvantage' });
+    expect(roll).toHaveBeenLastCalledWith(expect.objectContaining({ formula: '2d20kl1+2' }));
+    vi.advanceTimersByTime(1000);
+    host.onMessage(player, { v: 1, type: 'dice-roll', dice: { d20: 1 }, modifier: 2 });
+    expect(roll).toHaveBeenLastCalledWith(expect.objectContaining({ formula: 'd20+2' }));
+    host.onMessage(player, { v: 1, type: 'dice-roll', dice: { d6: 1 }, modifier: 2, advantage: 'advantage' });
+    expect(roll).toHaveBeenLastCalledWith(expect.objectContaining({ formula: 'd6+2' }));
   });
 
   it('ignores more than two rolls a second from one player', async () => {

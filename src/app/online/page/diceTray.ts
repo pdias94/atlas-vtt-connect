@@ -83,7 +83,8 @@ export class DiceTray {
 
   /** Atlas's formula, `2d6 + 1d20 + 3`; empty without dice. */
   formula(): string {
-    return trayFormula(this.pool, this.bonus);
+    const formula = trayFormula(this.pool, this.bonus);
+    return this.side ? formula.replace(/^1d20\b/, this.side === 'advantage' ? '2d20kh1' : '2d20kl1') : formula;
   }
 
   /** Nothing to clear: no dice and no modifier. */

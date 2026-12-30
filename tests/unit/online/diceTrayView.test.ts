@@ -113,12 +113,15 @@ describe('rolling with advantage or disadvantage from the tray', () => {
     sideButton(root, 'Advantage').click();
     expect(sideButton(root, 'Advantage').getAttribute('aria-pressed')).toBe('true');
     expect(sideButton(root, 'Normal').getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('.tray-formula')?.textContent).toBe('2d20kh1');
     named('Roll').click();
     expect(rolls).toEqual([{ dice: { d20: 1 }, modifier: 0, advantage: 'advantage' }]);
     // The tray opens empty and normal again.
     die('d20').click();
     sideButton(root, 'Disadvantage').click();
+    expect(root.querySelector('.tray-formula')?.textContent).toBe('2d20kl1');
     sideButton(root, 'Normal').click();
+    expect(root.querySelector('.tray-formula')?.textContent).toBe('1d20');
     named('Roll').click();
     expect(rolls[1]).toEqual({ dice: { d20: 1 }, modifier: 0 });
   });
