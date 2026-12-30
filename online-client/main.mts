@@ -76,6 +76,7 @@ const npcCatalog = new NpcCatalogView(element('npc-catalog-panel'), element<HTML
 
 const cache = new AssetCache({ keep: rememberedKeep(), openStore: openIndexedDbImageStore });
 const panel = new AssetsPanel(cache);
+element('menu-button').replaceChildren(iconElement(toolIconUrl('settings')));
 new Menu(element<HTMLButtonElement>('menu-button'), element<HTMLElement>('menu'), element<HTMLButtonElement>('menu-close'));
 const surface = createCanvasSurface(canvas);
 const boardEl = element<HTMLElement>('board-3d');
