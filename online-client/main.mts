@@ -71,6 +71,7 @@ const canvas = element<HTMLCanvasElement>('map');
 exclusiveTopPanels(document);
 element('quest-catalog-button').replaceChildren(iconElement(toolIconUrl('scroll-text')));
 const questCatalog = new NpcCatalogView(element('quest-catalog-panel'), element<HTMLButtonElement>('quest-catalog-button'), true);
+element('npc-catalog-button').replaceChildren(iconElement(toolIconUrl('book-user')));
 const npcCatalog = new NpcCatalogView(element('npc-catalog-panel'), element<HTMLButtonElement>('npc-catalog-button'));
 
 const cache = new AssetCache({ keep: rememberedKeep(), openStore: openIndexedDbImageStore });

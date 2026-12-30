@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { Box, Check, ChevronDown, Eye, Map as MapIcon, Scan, ChevronRight, ChevronsDown, ChevronsUp, Circle, Dices, Ellipsis, Eraser, Square, Flashlight, Hand, Image, LocateFixed, MapPin, Maximize, Minus, Plus, Radar, Ruler, ScrollText, Shapes, Triangle, X } from 'lucide-react';
+import { BookUser, Box, Check, ChevronDown, Eye, Map as MapIcon, Scan, ChevronRight, ChevronsDown, ChevronsUp, Circle, Dices, Ellipsis, Eraser, Square, Flashlight, Hand, Image, LocateFixed, MapPin, Maximize, Minus, Plus, Radar, Ruler, ScrollText, Shapes, Triangle, X } from 'lucide-react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import React from 'react';
@@ -29,7 +29,7 @@ function parsed(markup: string): Shape[] {
 describe('the join page icons', () => {
   it("are the Lucide icons of Atlas's toolbar", () => {
     const icons: Record<ToolIconName, React.ComponentType> = {
-      hand: Hand, ruler: Ruler, circle: Circle, triangle: Triangle, flashlight: Flashlight, dices: Dices, ellipsis: Ellipsis,
+      'book-user': BookUser, hand: Hand, ruler: Ruler, circle: Circle, triangle: Triangle, flashlight: Flashlight, dices: Dices, ellipsis: Ellipsis,
       'chevron-down': ChevronDown, x: X, minus: Minus, plus: Plus, 'chevron-right': ChevronRight, maximize: Maximize, 'locate-fixed': LocateFixed,
       'scroll-text': ScrollText, radar: Radar, shapes: Shapes, image: Image, 'map-pin': MapPin, 'chevrons-up': ChevronsUp, 'chevrons-down': ChevronsDown, square: Square, eraser: Eraser, check: Check, eye: Eye, box: Box, map: MapIcon, scan: Scan,
     };
