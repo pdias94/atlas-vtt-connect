@@ -779,3 +779,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .npc-catalog-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .npc-catalog-detail > img { max-width: 160px; max-height: 160px; object-fit: contain; border-radius: 8px; }
 .npc-catalog-detail p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+
+/* Quest rows keep their dimensions, with a quiet filled background. */
+.quest-catalog-item { background: var(--hover); }
+.quest-catalog-item:hover { background: color-mix(in oklch, var(--text) 16%, transparent); }
+.quest-catalog-closed > summary { cursor: pointer; padding: 12px 0; color: var(--muted); }
+.quest-catalog-closed > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

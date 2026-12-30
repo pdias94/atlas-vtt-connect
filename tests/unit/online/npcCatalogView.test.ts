@@ -42,4 +42,26 @@ describe('NPC player menu', () => {
     expect(panel.querySelector('input')?.getAttribute('placeholder')).toBe('Buscar missão…');
   });
 
+  it('groups finished quests in a collapsed section and hides open status labels', () => {
+    document.body.innerHTML = '<button id="open"></button><aside id="quests"></aside>';
+    const panel = document.getElementById('quests')!;
+    const view = new NpcCatalogView(panel, document.getElementById('open') as HTMLButtonElement, true);
+    view.update([
+      { id: 'open', name: 'Find Mira', fields: [], status: 'open' },
+      { id: 'done', name: 'Delivered', fields: [], status: 'done' },
+      { id: 'failed', name: 'Lost shipment', fields: [], status: 'failed' },
+    ]);
+    const group = panel.querySelector('details')!;
+    expect(group.open).toBe(false);
+    expect(group.querySelectorAll('button')).toHaveLength(2);
+    expect(group.textContent).toContain('Concluída');
+    expect(group.textContent).toContain('Falhada');
+    expect(panel.textContent).not.toContain('Aberta');
+    expect(panel.querySelector('.npc-catalog-list > button')?.textContent).toBe('Find Mira');
+    group.open = true; group.dispatchEvent(new Event('toggle'));
+    (group.querySelector('button') as HTMLButtonElement).click();
+    (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();
+    expect(panel.querySelector('details')?.open).toBe(true);
+  });
+
 });
