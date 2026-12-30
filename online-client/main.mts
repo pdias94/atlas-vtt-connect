@@ -1,3 +1,5 @@
+import { iconElement } from './icons.mts';
+import { toolIconUrl } from '../src/app/online/page/toolIcons';
 // online-client/main.mts
 /**
  * The join page: the name form, the session, image loading, the map and the player's tools.
@@ -67,6 +69,7 @@ const widgetList = element<HTMLUListElement>('widgets');
 const canvas = element<HTMLCanvasElement>('map');
 
 exclusiveTopPanels(document);
+element('quest-catalog-button').replaceChildren(iconElement(toolIconUrl('scroll-text')));
 const questCatalog = new NpcCatalogView(element('quest-catalog-panel'), element<HTMLButtonElement>('quest-catalog-button'), true);
 const npcCatalog = new NpcCatalogView(element('npc-catalog-panel'), element<HTMLButtonElement>('npc-catalog-button'));
 
