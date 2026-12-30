@@ -239,13 +239,13 @@ function ownPinName(name: unknown): string | null {
 
 function pinTitle(notePath: string): string | null {
   const [path = '', heading] = notePath.split('#');
-  const name = heading?.trim() || (path.split('/').pop() ?? '').replace(/\.md$/i, '').trim();
+  const name = heading?.trim() || (path.split('/').pop() ?? '').replace(/\.(?:md|atlasmap)$/i, '').trim();
   return name ? name.slice(0, SCENE_LIMITS.pinTitle) : null;
 }
 
 /**
  * The note pins players may read, as Atlas's own online play chooses them (`ReadablePins`): marked readable, not for
- * the GM only, linking a note (never a scene), and only where players see the map (the fog, and the lighting of a lit
+ * the GM only, linking a note, or visible map-link markers, and only where players see the map (the fog, and the lighting of a lit
  * scene). Atlas's API has no pins; a stock Atlas's snapshot carries them. Each gets an alias in place of its id.
  */
 /** The note each sent pin links, by the pin as projected: kept on the GM's side only, for a player who opens the pin. */
@@ -264,8 +264,10 @@ function projectPins(objects: unknown, visible: Shows, cellSize: number): Player
   for (const [, value] of entries) {
     if (found.length >= SCENE_LIMITS.pins) break;
     if (typeof value !== 'object' || value === null) continue;
-    const pin = value as { x?: unknown; y?: unknown; notePath?: unknown; label?: unknown; readable?: unknown; icon?: unknown; name?: unknown; showName?: unknown };
-    if (pin.readable !== true || typeof pin.notePath !== 'string' || /\.atlasmap(#|$)/i.test(pin.notePath)) continue;
+    const pin = value as { x?: unknown; y?: unknown; notePath?: unknown; label?: unknown; readable?: unknown; icon?: unknown; name?: unknown; showName?: unknown; gmOnly?: unknown };
+    if (typeof pin.notePath !== 'string') continue;
+    const mapPin = /\.atlasmap(#|$)/i.test(pin.notePath);
+    if (mapPin ? pin.gmOnly === true || pin.readable === false : pin.readable !== true) continue;
     const x = finiteOrNull(pin.x);
     const y = finiteOrNull(pin.y);
     const around = { x: (x ?? 0) - cellSize / 4, y: (y ?? 0) - cellSize / 4, width: cellSize / 2, height: cellSize / 2 };
@@ -281,7 +283,8 @@ function projectPins(objects: unknown, visible: Shows, cellSize: number): Player
     // Atlas 0.14: the pin's name under it, where the GM shows it (`showsPinName`): the GM's name, else the note's.
     const shownName = pin.showName === true ? (ownPinName(pin.name) ?? pinTitle(pin.notePath)) : null;
     if (shownName) sent.name = shownName.slice(0, SCENE_LIMITS.pinName);
-    pinNotePaths.set(sent, pin.notePath);
+    if (mapPin) sent.readable = false;
+    else pinNotePaths.set(sent, pin.notePath);
     found.push(sent);
   }
   return found;

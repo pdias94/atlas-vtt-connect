@@ -367,13 +367,29 @@ describe('projectForPlayers fix round 1', () => {
       { id: 'pin-0', x: 100, y: 100, label: '1', title: 'The Cellar', icon: 'number' },
       // Atlas 0.11: the pin menu's readable switch wins over `gmOnly`, the mark the dungeon generator gives its room pins.
       { id: 'pin-1', x: 140, y: 100, label: null, title: 'Gm', icon: expect.any(String) },
+      { id: 'pin-2', x: 160, y: 100, label: null, title: 'Cave', icon: expect.any(String), readable: false },
       // A legacy Lucide icon reads as Atlas's pin icon for it.
-      { id: 'pin-2', x: 300, y: 100, label: null, title: 'Dock', icon: 'treasure' },
+      { id: 'pin-3', x: 300, y: 100, label: null, title: 'Dock', icon: 'treasure' },
     ]);
     expect(JSON.stringify(scene.pins)).not.toContain('Secrets');
     // The note each sent pin links stays on the GM's side, for a player who opens it (`NoteHost`).
-    expect(scene.pins?.map((pin) => notePathOf(pin))).toEqual(['Secrets/Tavern.md#The Cellar', 'Gm.md', 'Dock.md']);
+    expect(scene.pins?.map((pin) => notePathOf(pin))).toEqual(['Secrets/Tavern.md#The Cellar', 'Gm.md', null, 'Dock.md']);
     expect(notePathOf({ id: 'pin-0', x: 100, y: 100, label: null, title: 'The Cellar' })).toBeNull();
+  });
+
+  it('shows map-link markers by default but never private, hidden or fogged destinations', () => {
+    const pins = {
+      a: { x: 100, y: 100, notePath: 'Secret/Visible.atlasmap', icon: 'mine', showName: true },
+      b: { x: 150, y: 100, notePath: 'Secret/GM.atlasmap', gmOnly: true },
+      c: { x: 200, y: 100, notePath: 'Secret/Hidden.atlasmap', readable: false },
+      d: { x: 700, y: 700, notePath: 'Secret/Fogged.atlasmap' },
+    };
+    const scene = projectForPlayers(withTokens({}, { pins } as never), context({ coverage: fogOver(600, 600, 300, 200) }));
+    expect(scene.pins).toHaveLength(1);
+    expect(scene.pins?.[0]).toMatchObject({ title: 'Visible', name: 'Visible', icon: 'mine', readable: false });
+    expect(notePathOf(scene.pins![0]!)).toBeNull();
+    expect(JSON.stringify(scene.pins)).not.toMatch(/Secret|atlasmap|GM|Hidden|Fogged/);
+    expect(isPlayerSceneBody(scene)).toBe(true);
   });
 
   it('sends a pin by the name the GM gave it, and that name under it where the GM shows it (Atlas 0.14)', () => {

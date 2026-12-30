@@ -37,4 +37,14 @@ describe('readable pins for players', () => {
     expect((snapshot(scene.pins) as { kind: string }).kind).toBe('message');
     expect((snapshot([{ id: 'p', x: 'no', y: 0, label: null, title: null }]) as { kind: string }).kind).toBe('invalid');
   });
+  it('draws map markers but does not offer them as clickable note pins', () => {
+    const mapScene = { ...playerScene(), pins: [{ id: 'map-pin', x: 100, y: 100, label: null, title: 'Mine', name: 'Mine', icon: 'mine', readable: false }] };
+    const surface = new RecordingSurface();
+    createPinsLayer().draw(surface, frame(mapScene));
+    expect(surface.ops('pinGlyph')).toHaveLength(1);
+    expect(pinAt(mapScene, { x: 100, y: 100 }, 1)).toBeNull();
+    const snapshot = decodeControl(encodeControl({ v: 1, type: 'scene-patch', sceneId: 's', seq: 1, set: { pins: mapScene.pins }, upsert: {}, remove: {} } as never));
+    expect(snapshot.kind).toBe('message');
+  });
+
 });

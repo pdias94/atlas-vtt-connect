@@ -68,7 +68,8 @@ function drawPin(surface: ViewSurface, pin: PlayerPin, dark: boolean): void {
     const tone = PIN_ICON_TONES[icon ?? 'pin'] ?? PIN_ICON_TONES.pin!;
     surface.pinGlyph(icon ?? 'pin', 0, 0, PIN_ICON_SIZE, dark ? tone.dark : tone.light);
   }
-  // Every pin players get is readable: the GM's mark that its note may be read.
+  if (pin.readable === false) return;
+  // The readable-note badge is omitted on display-only map markers.
   const at = PIN_BADGE_RADIUS * Math.SQRT1_2;
   surface.push(at, -at, 0, 1);
   surface.circle(0, 0, MARK_RADIUS, { fill: colors.stroke });
@@ -93,6 +94,7 @@ export function pinAt(scene: PlayerScene, point: ScenePoint, zoom: number): Play
   const reach = PIN_BADGE_RADIUS * mapMarkerScale(zoom);
   let best: { pin: PlayerPin; distance: number } | null = null;
   for (const pin of scene.pins ?? []) {
+    if (pin.readable === false) continue;
     const distance = Math.hypot(point.x - pin.x, point.y - pin.y);
     if (distance <= reach && (!best || distance < best.distance)) best = { pin, distance };
   }

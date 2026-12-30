@@ -502,6 +502,8 @@ export interface PlayerHandout {
 
 /** A note pin players may read: its place, its number or letter, and its note's title. Never the note's path. */
 export interface PlayerPin {
+  /** False for a map marker: visible, without an online click action. Absent means a readable note. */
+  readable?: boolean;
   /** An alias, not Atlas's pin id. */
   id: string;
   x: number;

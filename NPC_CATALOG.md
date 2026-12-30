@@ -31,3 +31,7 @@ O botão **Missões** na página dos jogadores mostra as quests liberadas e seu 
 ## Links entre missões e personagens
 
 Links `[[Nome]]`, `[[Nome|apelido]]` e links Markdown para uma ficha liberada abrem diretamente o personagem no painel da direita, mantendo a missão aberta na esquerda. A correspondência usa o nome da nota, inclusive em caminhos com pasta ou extensão `.md`. Notas não liberadas, nomes ambíguos e links externos permanecem como texto. Revogar um personagem remove os links disponíveis para ele.
+
+## Pins ligados a mapas
+
+Pins que apontam para `.atlasmap` aparecem como marcadores visuais, com ícone e nome quando configurado, sem ação ao clicar. Respeitam a névoa, a iluminação e a ocultação para o mestre. O arquivo do mapa de destino não é enviado. Os pins de notas continuam exigindo a opção de leitura e abrem suas notas normalmente.
