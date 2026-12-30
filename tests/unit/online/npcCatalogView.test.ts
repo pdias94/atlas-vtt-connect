@@ -47,7 +47,7 @@ describe('NPC player menu', () => {
     const panel = document.getElementById('quests')!;
     const view = new NpcCatalogView(panel, document.getElementById('open') as HTMLButtonElement, true);
     view.update([
-      { id: 'open', name: 'Find Mira', fields: [], status: 'open' },
+      { id: 'open', name: 'Find Mira', fields: [], status: 'open', kind: 'main' },
       { id: 'done', name: 'Delivered', fields: [], status: 'done' },
       { id: 'failed', name: 'Lost shipment', fields: [], status: 'failed' },
     ]);
@@ -57,7 +57,7 @@ describe('NPC player menu', () => {
     expect(group.textContent).toContain('Concluída');
     expect(group.textContent).toContain('Falhada');
     expect(panel.textContent).not.toContain('Aberta');
-    expect(panel.querySelector('.npc-catalog-list > button')?.textContent).toBe('Find Mira');
+    expect(panel.querySelector('.npc-catalog-list > button')?.textContent).toBe('Find Mira (principal)');
     group.open = true; group.dispatchEvent(new Event('toggle'));
     (group.querySelector('button') as HTMLButtonElement).click();
     (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();

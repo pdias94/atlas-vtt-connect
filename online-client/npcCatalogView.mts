@@ -32,7 +32,7 @@ export class NpcCatalogView {
         const appendItem = (entry: PublicNpc, parent: HTMLElement): void => {
           const item = make('button'); item.type = 'button'; item.className = this.quests ? 'npc-catalog-item quest-catalog-item' : 'npc-catalog-item'; item.dataset.npcId = entry.id; item.setAttribute('aria-pressed', String(entry.id === this.selected));
           if (entry.portrait) { const img = make('img'); img.src = entry.portrait; img.alt = ''; item.append(img); }
-          item.append(make('span', entry.name));
+          item.append(make('span', entry.name + (this.quests && entry.kind === 'main' ? ' (principal)' : '')));
           if (entry.status === 'done' || entry.status === 'failed') item.append(make('small', this.status(entry.status)));
           item.onclick = () => { this.selected = entry.id; this.render(); this.panel.querySelector<HTMLButtonElement>('.npc-catalog-back')?.focus(); }; parent.append(item);
         };
@@ -55,7 +55,7 @@ export class NpcCatalogView {
       body.append(back);
       const detail = make('article'); detail.className = 'npc-catalog-detail';
       if (selected.portrait) { const img = make('img'); img.src = selected.portrait; img.alt = selected.name; detail.append(img); }
-      if (this.quests || selected.body === undefined) detail.append(make('h3', selected.name));
+      if (this.quests || selected.body === undefined) detail.append(make('h3', selected.name + (this.quests && selected.kind === 'main' ? ' (principal)' : '')));
       if (selected.status === 'done' || selected.status === 'failed') detail.append(make('p', this.status(selected.status)));
       if (selected.body !== undefined) { const note = make('div'); renderNoteMarkdown(selected.body, note); detail.append(note); if (selected.cut) detail.append(make('p', 'Texto limitado a 96 KB.')); }
       if (selected.body === undefined && !selected.fields.length) detail.append(make('p', 'Nenhuma informação adicional foi liberada.'));
