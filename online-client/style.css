@@ -790,3 +790,5 @@ button:disabled { opacity: 0.5; cursor: default; }
 #npc-catalog-panel { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--border); }
 .table:has(#quest-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #quest-catalog-panel,
 .table:has(#quest-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #npc-catalog-panel { width: min(480px, 50%); }
+
+.npc-catalog-detail a { color: var(--accent); text-decoration: underline; cursor: pointer; }

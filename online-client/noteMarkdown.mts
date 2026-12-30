@@ -3,17 +3,19 @@
  * Draws a pin's note (Markdown, as `tools/pinNotes.ts` sends it) into an element, with text nodes only: nothing in it
  * is ever read as HTML, so a note cannot run script or load anything. It reads what notes mostly hold: headings,
  * paragraphs, lists (with tasks), quotes and callouts, code, rules and tables, and inline bold, italic, strikethrough,
- * highlight and code. Links keep their text and go nowhere: a wiki link reads as its alias or its note's name.
+ * highlight and code. Links remain text unless an optional resolver explicitly allows opening a released character.
  * Shared with the Obsidian scene tab.
  */
 
-type Inline = { kind: 'text'; text: string } | { kind: 'code'; text: string } | { kind: 'mark'; tag: 'strong' | 'em' | 'del' | 'mark'; children: Inline[] };
+export type NoteLinkResolver = (target: string) => (() => void) | undefined;
+
+type Inline = { kind: 'link'; target: string; children: Inline[] } | { kind: 'text'; text: string } | { kind: 'code'; text: string } | { kind: 'mark'; tag: 'strong' | 'em' | 'del' | 'mark'; children: Inline[] };
 
 /** Inline patterns, tried in order at each place; the first that matches there wins. */
 const INLINE: Array<{ pattern: RegExp; make: (match: RegExpExecArray) => Inline }> = [
   { pattern: /^`([^`\n]+)`/, make: (m) => ({ kind: 'code', text: m[1]! }) },
-  { pattern: /^\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/, make: (m) => ({ kind: 'text', text: (m[2]?.trim() || wikiText(m[1]!)) }) },
-  { pattern: /^\[([^\]\n]*)\]\([^)\n]*\)/, make: (m) => ({ kind: 'mark', tag: 'em', children: parseInline(m[1]!) }) },
+  { pattern: /^\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/, make: (m) => ({ kind: 'link', target: m[1]!, children: [{ kind: 'text', text: m[2]?.trim() || wikiText(m[1]!) }] }) },
+  { pattern: /^\[([^\]\n]*)\]\(([^)\n]*)\)/, make: (m) => ({ kind: 'link', target: m[2]!, children: parseInline(m[1]!) }) },
   { pattern: /^(\*\*|__)(?=\S)([\s\S]*?\S)\1/, make: (m) => ({ kind: 'mark', tag: 'strong', children: parseInline(m[2]!) }) },
   { pattern: /^(\*|_)(?=\S)([\s\S]*?\S)\1/, make: (m) => ({ kind: 'mark', tag: 'em', children: parseInline(m[2]!) }) },
   { pattern: /^~~(?=\S)([\s\S]*?\S)~~/, make: (m) => ({ kind: 'mark', tag: 'del', children: parseInline(m[1]!) }) },
@@ -55,7 +57,7 @@ export function parseInline(text: string): Inline[] {
   return out;
 }
 
-function appendInline(doc: Document, into: HTMLElement, text: string): void {
+function appendInline(doc: Document, into: HTMLElement, text: string, resolveLink?: NoteLinkResolver): void {
   const draw = (parts: Inline[], parent: HTMLElement): void => {
     for (const part of parts) {
       if (part.kind === 'text') parent.append(doc.createTextNode(part.text));
@@ -63,6 +65,13 @@ function appendInline(doc: Document, into: HTMLElement, text: string): void {
         const code = doc.createElement('code');
         code.textContent = part.text;
         parent.append(code);
+      } else if (part.kind === 'link') {
+        const open = resolveLink?.(part.target);
+        if (open) {
+          const link = doc.createElement('a'); link.href = '#';
+          link.onclick = (event) => { event.preventDefault(); open(); };
+          draw(part.children, link); parent.append(link);
+        } else draw(part.children, parent);
       } else {
         const element = doc.createElement(part.tag);
         draw(part.children, element);
@@ -86,13 +95,13 @@ function cells(row: string): string[] {
 }
 
 /** Draws `markdown` into `into`, replacing what it held. */
-export function renderNoteMarkdown(markdown: string, into: HTMLElement): void {
+export function renderNoteMarkdown(markdown: string, into: HTMLElement, resolveLink?: NoteLinkResolver): void {
   const doc = into.ownerDocument;
   into.replaceChildren();
-  renderBlocks(doc, markdown.replace(/\r\n?/g, '\n').split('\n'), into, 0);
+  renderBlocks(doc, markdown.replace(/\r\n?/g, '\n').split('\n'), into, 0, resolveLink);
 }
 
-function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: number): void {
+function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: number, resolveLink?: NoteLinkResolver): void {
   let index = 0;
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] => doc.createElement(tag);
   while (index < lines.length) {
@@ -120,7 +129,7 @@ function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: 
       // Under the note's own title: # reads as a section heading, the rest one step down each.
       const level = Math.min(6, heading[1]!.length + 2) as 3 | 4 | 5 | 6;
       const element = el(`h${level}`);
-      appendInline(doc, element, heading[2]!);
+      appendInline(doc, element, heading[2]!, resolveLink);
       into.append(element);
       index += 1;
       continue;
@@ -140,11 +149,11 @@ function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: 
         quote.dataset.callout = callout[1]!.toLowerCase();
         const title = el('p');
         title.className = 'note-callout-title';
-        appendInline(doc, title, callout[2]?.trim() || callout[1]!.replace(/^\w/, (first) => first.toUpperCase()));
+        appendInline(doc, title, callout[2]?.trim() || callout[1]!.replace(/^\w/, (first) => first.toUpperCase()), resolveLink);
         quote.append(title);
         inner.shift();
       }
-      renderBlocks(doc, inner, quote, depth + 1);
+      renderBlocks(doc, inner, quote, depth + 1, resolveLink);
       into.append(quote);
       continue;
     }
@@ -154,7 +163,7 @@ function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: 
       const headRow = el('tr');
       for (const cell of cells(line)) {
         const th = el('th');
-        appendInline(doc, th, cell);
+        appendInline(doc, th, cell, resolveLink);
         headRow.append(th);
       }
       head.append(headRow);
@@ -165,7 +174,7 @@ function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: 
         const row = el('tr');
         for (const cell of cells(lines[index++]!)) {
           const td = el('td');
-          appendInline(doc, td, cell);
+          appendInline(doc, td, cell, resolveLink);
           row.append(td);
         }
         body.append(row);
@@ -191,9 +200,9 @@ function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: 
         if (task) {
           li.classList.add('note-task');
           li.append(doc.createTextNode(task[1] === ' ' ? '☐ ' : '☑ '));
-          appendInline(doc, li, task[2]!);
+          appendInline(doc, li, task[2]!, resolveLink);
         } else {
-          appendInline(doc, li, current[3]!);
+          appendInline(doc, li, current[3]!, resolveLink);
         }
         list.append(li);
         index += 1;
@@ -208,7 +217,7 @@ function renderBlocks(doc: Document, lines: string[], into: HTMLElement, depth: 
       const current = lines[index]!;
       if (current.trim() === '' || (!first && (FENCE.test(current) || HEADING.test(current) || RULE.test(current) || QUOTE.test(current) || LIST.test(current)))) break;
       if (!first) paragraph.append(el('br'));
-      appendInline(doc, paragraph, current.trim());
+      appendInline(doc, paragraph, current.trim(), resolveLink);
       first = false;
       index += 1;
     }

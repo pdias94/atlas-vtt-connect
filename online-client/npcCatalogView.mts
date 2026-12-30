@@ -1,4 +1,4 @@
-import { renderNoteMarkdown } from './noteMarkdown.mts';
+import { renderNoteMarkdown, type NoteLinkResolver } from './noteMarkdown.mts';
 import type { PublicNpc } from '../src/app/online/npcCatalog';
 
 export class NpcCatalogView {
@@ -6,6 +6,7 @@ export class NpcCatalogView {
   private selected: string | null = null;
   private search = '';
   private closedQuestsOpen = false;
+  private resolveLink: NoteLinkResolver | undefined;
   constructor(private readonly panel: HTMLElement, private readonly button: HTMLButtonElement, private readonly quests = false) {
     button.addEventListener('click', () => { panel.hidden = !panel.hidden; button.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) this.render(); });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !panel.hidden) { panel.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus(); } });
@@ -14,6 +15,22 @@ export class NpcCatalogView {
     this.entries = entries;
     if (!entries.some((entry) => entry.id === this.selected)) this.selected = null;
     this.render();
+  }
+  setLinkResolver(resolve: NoteLinkResolver): void { this.resolveLink = resolve; this.render(); }
+  refreshLinks(): void { this.render(); }
+  linkAction(target: string): (() => void) | undefined {
+    if (this.quests || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target.trim())) return undefined;
+    let name: string;
+    try { name = decodeURIComponent(target.trim().replace(/^<|>$/g, '')).split('#')[0]!.replace(/\\/g, '/').split('/').pop()!.replace(/\.md$/i, '').normalize('NFC').toLocaleLowerCase(); } catch { return undefined; }
+    const matches = this.entries.filter((entry) => entry.name.normalize('NFC').toLocaleLowerCase() === name);
+    const entry = matches.length === 1 ? matches[0] : undefined;
+    return entry ? () => this.openEntry(entry.id) : undefined;
+  }
+  private openEntry(id: string): void {
+    if (!this.entries.some((entry) => entry.id === id)) return;
+    if (this.panel.hidden) this.button.click();
+    this.selected = id; this.render();
+    this.panel.querySelector<HTMLButtonElement>('.npc-catalog-back')?.focus();
   }
   private status(status: string): string { return ({ open: 'Aberta', active: 'Em andamento', done: 'Concluída', failed: 'Falhada' } as Record<string, string>)[status] ?? status; }
   private render(): void {
@@ -57,7 +74,7 @@ export class NpcCatalogView {
       if (selected.portrait) { const img = make('img'); img.src = selected.portrait; img.alt = selected.name; detail.append(img); }
       if (this.quests || selected.body === undefined) detail.append(make('h3', selected.name + (this.quests && selected.kind === 'main' ? ' (principal)' : '')));
       if (selected.status === 'done' || selected.status === 'failed') detail.append(make('p', this.status(selected.status)));
-      if (selected.body !== undefined) { const note = make('div'); renderNoteMarkdown(selected.body, note); detail.append(note); if (selected.cut) detail.append(make('p', 'Texto limitado a 96 KB.')); }
+      if (selected.body !== undefined) { const note = make('div'); renderNoteMarkdown(selected.body, note, this.resolveLink); detail.append(note); if (selected.cut) detail.append(make('p', 'Texto limitado a 96 KB.')); }
       if (selected.body === undefined && !selected.fields.length) detail.append(make('p', 'Nenhuma informação adicional foi liberada.'));
       for (const field of selected.fields) { detail.append(make('h4', field.label), make('p', field.value)); }
       body.append(detail);

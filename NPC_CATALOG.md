@@ -27,3 +27,7 @@ O retrato usa a imagem escolhida no catálogo; se não houver uma, usa a proprie
 Abra **Ctrl+P → Missões para jogadores** ou o ícone de pergaminho. Adicione uma quest, confira a prévia, marque **Disponível aos jogadores** e salve. Apenas notas com `atlas-type: quest` aparecem na seleção. O cadastro fica separado em `atlas-vtt/quest-catalog.json`; nenhuma missão é liberada automaticamente.
 
 O botão **Missões** na página dos jogadores mostra as quests liberadas e seu status. O texto vem da nota, sem propriedades YAML nem comentários `%% ... %%`. Editar a nota atualiza o diário durante a sessão. A descrição ocupa o painel e tem botão Voltar. Abrir outro painel superior fecha o anterior.
+
+## Links entre missões e personagens
+
+Links `[[Nome]]`, `[[Nome|apelido]]` e links Markdown para uma ficha liberada abrem diretamente o personagem no painel da direita, mantendo a missão aberta na esquerda. A correspondência usa o nome da nota, inclusive em caminhos com pasta ou extensão `.md`. Notas não liberadas, nomes ambíguos e links externos permanecem como texto. Revogar um personagem remove os links disponíveis para ele.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { exclusiveTopPanels } from '../../../online-client/topPanels.mts';
 import { NpcCatalogView } from '../../../online-client/npcCatalogView.mts';
 
 describe('NPC player menu', () => {
@@ -62,6 +63,40 @@ describe('NPC player menu', () => {
     (group.querySelector('button') as HTMLButtonElement).click();
     (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();
     expect(panel.querySelector('details')?.open).toBe(true);
+  });
+
+  it('opens available character links from quests and characters without closing the quest', () => {
+    document.body.innerHTML = '<button id="quest-catalog-button"></button><aside id="quest-catalog-panel" hidden></aside><button id="npc-catalog-button"></button><aside id="npc-catalog-panel" hidden></aside><button id="menu-button"></button><aside id="menu"><button id="menu-close"></button></aside>';
+    const get = (id: string): HTMLElement => document.getElementById(id)!;
+    get('menu-close').onclick = () => { get('menu').hidden = true; };
+    exclusiveTopPanels(document);
+    const quests = new NpcCatalogView(get('quest-catalog-panel'), get('quest-catalog-button') as HTMLButtonElement, true);
+    const characters = new NpcCatalogView(get('npc-catalog-panel'), get('npc-catalog-button') as HTMLButtonElement);
+    quests.setLinkResolver((target) => characters.linkAction(target));
+    characters.setLinkResolver((target) => characters.linkAction(target));
+    characters.update([
+      { id: 'mira', name: 'Mira', body: '# Mira\nSee [[Aster]].', fields: [] },
+      { id: 'aster', name: 'Aster', body: '# Aster\nAn artisan.', fields: [] },
+    ]);
+    quests.update([{ id: 'quest', name: 'Search', body: 'Ask **[[personagens/Mira.md|the smith]]** or [[Private]]. [Aster](personagens/Aster.md).', fields: [] }]);
+    get('quest-catalog-button').click();
+    (get('quest-catalog-panel').querySelector('.npc-catalog-item') as HTMLButtonElement).click();
+    const links = get('quest-catalog-panel').querySelectorAll('a');
+    expect([...links].map((a) => a.textContent)).toEqual(['the smith', 'Aster']);
+    links[0]!.click();
+    expect(get('quest-catalog-panel').hidden).toBe(false);
+    expect(get('npc-catalog-panel').hidden).toBe(false);
+    expect(get('menu').hidden).toBe(true);
+    expect(get('npc-catalog-panel').querySelector('h3')?.textContent).toBe('Mira');
+    (get('npc-catalog-panel').querySelector('a') as HTMLAnchorElement).click();
+    expect(get('npc-catalog-panel').querySelector('h3')?.textContent).toBe('Aster');
+    expect(characters.linkAction('javascript:alert(1)')).toBeUndefined();
+    expect(characters.linkAction('https://example.com/Mira')).toBeUndefined();
+    expect(characters.linkAction('Private')).toBeUndefined();
+    const revoked = characters.linkAction('Mira')!;
+    characters.update([]); revoked(); quests.refreshLinks();
+    expect(get('quest-catalog-panel').querySelector('a')).toBeNull();
+    expect(get('npc-catalog-panel').textContent).not.toContain('An artisan.');
   });
 
 });

@@ -74,6 +74,9 @@ const questCatalog = new NpcCatalogView(element('quest-catalog-panel'), element<
 element('npc-catalog-button').replaceChildren(iconElement(toolIconUrl('book-user')));
 const npcCatalog = new NpcCatalogView(element('npc-catalog-panel'), element<HTMLButtonElement>('npc-catalog-button'));
 
+questCatalog.setLinkResolver((target) => npcCatalog.linkAction(target));
+npcCatalog.setLinkResolver((target) => npcCatalog.linkAction(target));
+
 const cache = new AssetCache({ keep: rememberedKeep(), openStore: openIndexedDbImageStore });
 const panel = new AssetsPanel(cache);
 element('menu-button').replaceChildren(iconElement(toolIconUrl('settings')));
@@ -455,7 +458,7 @@ if (!target) {
     session = createJoinSession({
       loader,
       onQuestCatalog: (entries) => questCatalog.update(entries),
-      onNpcCatalog: (entries) => npcCatalog.update(entries),
+      onNpcCatalog: (entries) => { npcCatalog.update(entries); questCatalog.refreshLinks(); },
       // The colour the player picked last time goes to the GM on each admission.
       color: () => loadLaserColor(() => localStorage),
       hostId: target.hostId,
