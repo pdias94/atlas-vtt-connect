@@ -69,11 +69,14 @@ const widgetList = element<HTMLUListElement>('widgets');
 const canvas = element<HTMLCanvasElement>('map');
 
 exclusiveTopPanels(document);
+element('letter-catalog-button').replaceChildren(iconElement(toolIconUrl('mail')));
+const letterCatalog = new NpcCatalogView(element('letter-catalog-panel'), element<HTMLButtonElement>('letter-catalog-button'), 'letters');
 element('quest-catalog-button').replaceChildren(iconElement(toolIconUrl('scroll-text')));
 const questCatalog = new NpcCatalogView(element('quest-catalog-panel'), element<HTMLButtonElement>('quest-catalog-button'), true);
 element('npc-catalog-button').replaceChildren(iconElement(toolIconUrl('book-user')));
 const npcCatalog = new NpcCatalogView(element('npc-catalog-panel'), element<HTMLButtonElement>('npc-catalog-button'));
 
+letterCatalog.setLinkResolver((target) => npcCatalog.linkAction(target));
 questCatalog.setLinkResolver((target) => npcCatalog.linkAction(target));
 npcCatalog.setLinkResolver((target) => npcCatalog.linkAction(target));
 
@@ -457,8 +460,9 @@ if (!target) {
     form.hidden = true;
     session = createJoinSession({
       loader,
+      onLetterCatalog: (entries) => letterCatalog.update(entries),
       onQuestCatalog: (entries) => questCatalog.update(entries),
-      onNpcCatalog: (entries) => { npcCatalog.update(entries); questCatalog.refreshLinks(); },
+      onNpcCatalog: (entries) => { npcCatalog.update(entries); questCatalog.refreshLinks(); letterCatalog.refreshLinks(); },
       // The colour the player picked last time goes to the GM on each admission.
       color: () => loadLaserColor(() => localStorage),
       hostId: target.hostId,

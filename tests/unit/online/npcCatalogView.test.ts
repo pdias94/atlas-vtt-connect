@@ -99,4 +99,21 @@ describe('NPC player menu', () => {
     expect(get('npc-catalog-panel').textContent).not.toContain('An artisan.');
   });
 
+  it('lists and opens letters with search, back navigation and revocation', () => {
+    document.body.innerHTML = '<button id="open"></button><aside id="letters" hidden></aside>';
+    const panel = document.getElementById('letters')!;
+    const view = new NpcCatalogView(panel, document.getElementById('open') as HTMLButtonElement, 'letters');
+    view.update([{ id: 'letter', name: 'A letter', body: 'Dear Mira, **thank you**.', fields: [] }]);
+    document.getElementById('open')!.click();
+    expect(panel.querySelector('h2')?.textContent).toBe('Cartas');
+    expect(panel.querySelector('input')?.placeholder).toBe('Buscar carta…');
+    (panel.querySelector('.npc-catalog-item') as HTMLButtonElement).click();
+    expect(panel.querySelector('article strong')?.textContent).toBe('thank you');
+    expect(panel.querySelector('#letter-catalog-close')).not.toBeNull();
+    (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();
+    expect(panel.querySelector('input')).not.toBeNull();
+    view.update([]);
+    expect(panel.textContent).toContain('O mestre ainda não liberou cartas.');
+  });
+
 });

@@ -129,6 +129,7 @@ export type ControlMessage =
   | { v: 1; type: 'token-sheets'; entries: TokenSheet[] }
   | ({ v: 1; type: 'npc-catalog' } & NpcCatalogPart)
   | ({ v: 1; type: 'quest-catalog' } & NpcCatalogPart)
+  | ({ v: 1; type: 'letter-catalog' } & NpcCatalogPart)
   /** Player to GM: a roll from their own sheet, by where it is on it; the GM finds the formula on its own copy. */
   | { v: 1; type: 'sheet-roll'; tokenId: string; roll: SheetRollRef }
   /** A ping at a world point of `sceneId`. Players send it without `from`; the GM relays it with `from` and the colour. */
@@ -255,6 +256,7 @@ const VALIDATORS: Record<ControlMessage['type'], (m: Fields) => boolean> = {
   'token-sheets': (m) => isTokenSheets(m.entries),
   'npc-catalog': (m) => isNpcCatalogPart(m),
   'quest-catalog': (m) => isNpcCatalogPart(m),
+  'letter-catalog': (m) => isNpcCatalogPart(m),
   'sheet-roll': (m) => isSceneId(m.tokenId) && isSheetRollRef(m.roll),
   'map-template': (m) => isSceneId(m.sceneId) && [m.add, m.remove, m.clear].filter((part) => part !== undefined).length === 1
     && (m.add === undefined || (typeof m.add === 'object' && m.add !== null && isTemplateDraft(m.add)))

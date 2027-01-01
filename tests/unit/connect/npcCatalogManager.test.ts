@@ -92,4 +92,19 @@ describe('note-based NPC catalogue', () => {
     manager.dispose();
   });
 
+  it('shares only letters from the cartas folder and keeps comments and properties private', async () => {
+    const { app, files } = setup(2);
+    files.set('cartas/Letter.md', '---\nprivate: SECRET_PROPERTY\n---\nDear Mira.\n%% SECRET_COMMENT %%');
+    const manager = new NpcCatalogManager({ app, registerEvent: vi.fn() } as unknown as Plugin, 'letters');
+    await manager.load();
+    expect(manager.entries()).toEqual([]);
+    const letter = { ...entry, notePath: 'cartas/Letter.md', name: 'Letter', showPortrait: false };
+    await manager.save(letter);
+    expect(files.has('atlas-vtt/letter-catalog.json')).toBe(true);
+    expect((await manager.preview(letter))?.body).toBe('Dear Mira.');
+    expect(await manager.preview(entry)).toBeNull();
+    await expect(manager.save(entry)).rejects.toThrow('pasta cartas');
+    manager.dispose();
+  });
+
 });

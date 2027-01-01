@@ -4,6 +4,7 @@ export function exclusiveTopPanels(doc: Document): void {
     ['dice-log-button', 'dice-log', 'dice-log-close', 'left'],
     ['sheet-button', 'sheet-panel', 'sheet-close', 'left'],
     ['handout-button', 'handout', 'handout-close', 'overlay'],
+    ['letter-catalog-button', 'letter-catalog-panel', 'letter-catalog-close', 'left'],
     ['quest-catalog-button', 'quest-catalog-panel', 'quest-catalog-close', 'left'],
     ['npc-catalog-button', 'npc-catalog-panel', 'npc-catalog-close', 'right'],
     ['menu-button', 'menu', 'menu-close', 'right'],

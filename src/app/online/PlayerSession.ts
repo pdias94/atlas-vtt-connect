@@ -87,6 +87,7 @@ export interface PlayerSessionOptions {
   /** The sheets of the tokens this player controls (`token-sheets`): their exact numbers and stat blocks. */
   onSheets?(entries: readonly TokenSheet[]): void;
   /** The GM explicitly published these NPC profiles; no token control is needed. */
+  onLetterCatalog?(entries: readonly PublicNpc[]): void;
   onQuestCatalog?(entries: readonly PublicNpc[]): void;
   onNpcCatalog?(entries: readonly PublicNpc[]): void;
   /** Someone else's ping, for the scene `sceneId`. */
@@ -153,6 +154,7 @@ export class PlayerSession {
   private readonly cutsceneExtras = new CutsceneExtrasInbox();
 
   private readonly inbox: PlayerSceneInbox;
+  private readonly letterCatalog = new NpcCatalogInbox((entries) => this.options.onLetterCatalog?.(entries));
   private readonly questCatalog = new NpcCatalogInbox((entries) => this.options.onQuestCatalog?.(entries));
   private readonly catalog = new NpcCatalogInbox((entries) => this.options.onNpcCatalog?.(entries));
   /** What the views draw of the scene's measures, worked out from each scene as it arrives. */
@@ -417,6 +419,9 @@ export class PlayerSession {
       case 'dice-log':
         this.options.onDiceLog?.(message.entries, message.replay);
         break;
+      case 'letter-catalog':
+        this.letterCatalog.receive(message);
+        break;
       case 'quest-catalog':
         this.questCatalog.receive(message);
         break;
@@ -557,7 +562,7 @@ export class PlayerSession {
   }
 
   private leaveAssets(): void {
-    this.catalog.clear(); this.questCatalog.clear();
+    this.catalog.clear(); this.questCatalog.clear(); this.letterCatalog.clear();
     if (!this.assetLink) return;
     this.assetLink = null;
     this.options.assets?.disconnected();

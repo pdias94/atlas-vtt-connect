@@ -794,3 +794,6 @@ button:disabled { opacity: 0.5; cursor: default; }
 .table:has(#quest-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #npc-catalog-panel { width: min(480px, 50%); }
 
 .npc-catalog-detail a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+.table:has(#letter-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #letter-catalog-panel,
+.table:has(#letter-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #npc-catalog-panel { width: min(480px, 50%); }
