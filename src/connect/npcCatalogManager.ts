@@ -117,7 +117,7 @@ export class NpcCatalogManager {
     if (generation !== this.generation) return;
     if (this.quests) await this.linkQuestParents(next);
     if (generation !== this.generation) return;
-    this.published = next.sort((a, b) => ((this.quests || this.letters) ? (a.createdAt ?? 0) - (b.createdAt ?? 0) : 0) || a.name.localeCompare(b.name)); this.nextRevision(); this.broadcast();
+    this.published = next.sort((a, b) => (this.letters ? (b.createdAt ?? 0) - (a.createdAt ?? 0) : this.quests ? (a.createdAt ?? 0) - (b.createdAt ?? 0) : 0) || a.name.localeCompare(b.name)); this.nextRevision(); this.broadcast();
   }
   private async linkQuestParents(entries: PublicNpc[]): Promise<void> {
     const publicIds = new Set(entries.map((entry) => entry.id));
