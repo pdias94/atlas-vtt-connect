@@ -83,7 +83,8 @@ export class NpcCatalogView {
           const branch = make('div'); branch.className = 'quest-catalog-branch';
           const row = make('div'); row.className = 'quest-catalog-row';
           const expanded = this.search.trim().length > 0 || this.expandedQuests.has(entry.id);
-          const toggle = make('button', expanded ? '▾' : '▸'); toggle.type = 'button'; toggle.className = 'icon-button quest-catalog-toggle';
+          const toggle = make('button'); toggle.type = 'button'; toggle.className = 'icon-button quest-catalog-toggle';
+          const marker = make('span'); marker.className = 'quest-catalog-marker'; marker.setAttribute('aria-hidden', 'true'); toggle.append(marker);
           toggle.setAttribute('aria-label', `${expanded ? 'Recolher' : 'Expandir'} subquests de ${entry.name}`);
           toggle.setAttribute('aria-expanded', String(expanded));
           const nested = make('div'); nested.className = 'npc-catalog-list quest-catalog-children'; nested.hidden = !expanded;
@@ -91,7 +92,7 @@ export class NpcCatalogView {
           toggle.onclick = () => {
             if (this.expandedQuests.has(entry.id)) this.expandedQuests.delete(entry.id); else this.expandedQuests.add(entry.id);
             nested.hidden = !nested.hidden;
-            toggle.textContent = nested.hidden ? '▸' : '▾'; toggle.setAttribute('aria-expanded', String(!nested.hidden));
+            toggle.setAttribute('aria-expanded', String(!nested.hidden));
             toggle.setAttribute('aria-label', `${nested.hidden ? 'Expandir' : 'Recolher'} subquests de ${entry.name}`);
           };
           row.append(toggle); appendItem(entry, row);

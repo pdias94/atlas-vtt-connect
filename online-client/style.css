@@ -800,6 +800,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .quest-catalog-row { display: flex; align-items: stretch; gap: 4px; }
 .quest-catalog-row > .quest-catalog-item { flex: 1; min-width: 0; }
-.quest-catalog-toggle { flex: 0 0 36px; align-self: center; font-size: 20px; }
+.quest-catalog-toggle { flex: 0 0 24px; width: 24px; align-self: center; font: inherit; color: var(--muted); }
+.quest-catalog-toggle:hover, .quest-catalog-toggle[aria-expanded="true"] { background: transparent; }
+.quest-catalog-marker { display: list-item; list-style-position: inside; list-style-type: disclosure-closed; }
+.quest-catalog-toggle[aria-expanded="true"] .quest-catalog-marker { list-style-type: disclosure-open; }
 .quest-catalog-children { margin: 8px 0 0 18px; padding-left: 18px; border-left: 1px solid var(--border); }
 .quest-catalog-children[hidden] { display: none; }
