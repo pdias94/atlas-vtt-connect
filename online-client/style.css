@@ -798,9 +798,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .table:has(#letter-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #letter-catalog-panel,
 .table:has(#letter-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #npc-catalog-panel { width: min(480px, 50%); }
 
-.quest-catalog-row { display: flex; align-items: stretch; gap: 4px; }
-.quest-catalog-row > .quest-catalog-item { flex: 1; min-width: 0; }
-.quest-catalog-toggle { flex: 0 0 24px; width: 24px; align-self: center; font: inherit; color: var(--muted); }
+.quest-catalog-row { position: relative; }
+.quest-catalog-row > .quest-catalog-item { width: 100%; min-width: 0; }
+.quest-catalog-toggle { position: absolute; inset-inline-start: -16px; top: 50%; transform: translateY(-50%); width: 16px; font: inherit; color: var(--muted); }
 .quest-catalog-toggle:hover, .quest-catalog-toggle[aria-expanded="true"] { background: transparent; }
 .quest-catalog-marker { display: list-item; list-style-position: inside; list-style-type: disclosure-closed; }
 .quest-catalog-toggle[aria-expanded="true"] .quest-catalog-marker { list-style-type: disclosure-open; }
