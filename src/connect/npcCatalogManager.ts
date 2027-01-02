@@ -117,7 +117,7 @@ export class NpcCatalogManager {
     if (generation !== this.generation) return;
     if (this.quests) await this.linkQuestParents(next);
     if (generation !== this.generation) return;
-    this.published = next.sort((a, b) => (this.quests ? (a.createdAt ?? 0) - (b.createdAt ?? 0) : 0) || a.name.localeCompare(b.name)); this.nextRevision(); this.broadcast();
+    this.published = next.sort((a, b) => ((this.quests || this.letters) ? (a.createdAt ?? 0) - (b.createdAt ?? 0) : 0) || a.name.localeCompare(b.name)); this.nextRevision(); this.broadcast();
   }
   private async linkQuestParents(entries: PublicNpc[]): Promise<void> {
     const publicIds = new Set(entries.map((entry) => entry.id));
@@ -154,8 +154,8 @@ export class NpcCatalogManager {
       const portraitPath = draft.portraitPath || this.notePortrait(file, markdown);
       const portrait = draft.showPortrait && portraitPath ? await this.portrait(portraitPath) : undefined;
       const entry = publicNpc({ ...draft, name: file.basename }, markdown, portrait);
+      if (entry && (this.quests || this.letters)) entry.createdAt = Math.max(0, Math.trunc(file.stat.ctime));
       if (entry && this.quests) {
-        entry.createdAt = Math.max(0, Math.trunc(file.stat.ctime));
         const header = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown.replace(/^\uFEFF/, ''));
         const properties: unknown = header ? parseYaml(header[1]!) : null;
         if (properties && typeof properties === 'object' && 'kind' in properties && (properties.kind === 'main' || properties.kind === 'side')) entry.kind = properties.kind;
