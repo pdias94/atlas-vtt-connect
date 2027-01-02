@@ -75,6 +75,7 @@ export class NpcCatalogManager {
       }
       void this.persist(next).then(() => this.refresh()).catch((error: unknown) => new Notice(String(error)));
     }));
+    this.app.workspace.onLayoutReady(() => { void this.refresh(); });
     this.stopStore = onlineSessionStore.subscribe(() => this.syncSession()); this.syncSession();
   }
   open(): void { void this.reloadRegistry().then(() => new CatalogModal(this).open()); }
@@ -93,7 +94,13 @@ export class NpcCatalogManager {
     const current = OnlineSessionService.forApp(this.app)?.session ?? null;
     if (current === this.session) return;
     this.detach?.(); this.detach = null; this.session = current;
-    if (current) { this.detach = current.use({ onAdmitted: (player) => this.send(player.playerId) }); this.broadcast(); }
+    if (current) {
+      this.detach = current.use({ onAdmitted: (player) => {
+        // JSON changes made outside Obsidian may not emit vault events.
+        void this.reloadRegistry().then(() => { if (this.session === current) this.send(player.playerId); });
+      } });
+      void this.reloadRegistry();
+    }
   }
   private send(playerId: string): void { for (const part of catalogParts(this.published, this.revision)) this.session?.send(playerId, { v: 1, type: this.letters ? 'letter-catalog' : this.quests ? 'quest-catalog' : 'npc-catalog', ...part }); }
   private broadcast(): void { for (const player of this.session?.getPlayers() ?? []) if (player.status === 'admitted') this.send(player.playerId); }

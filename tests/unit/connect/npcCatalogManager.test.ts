@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Plugin } from 'obsidian';
+import { OnlineSessionService } from '../../../src/app/online/OnlineSessionService';
+import type { GmSession } from '../../../src/app/online/GmSession';
 import { NpcCatalogManager } from '../../../src/connect/npcCatalogManager';
 import { createInMemoryApp } from '../../mocks/inMemoryVault';
 
@@ -105,6 +107,23 @@ describe('note-based NPC catalogue', () => {
     expect(await manager.preview(entry)).toBeNull();
     await expect(manager.save(entry)).rejects.toThrow('pasta cartas');
     manager.dispose();
+  });
+
+  it('reloads externally published letters when a player joins without a vault event', async () => {
+    const { app, files } = setup(2);
+    let admitted: ((player: { playerId: string }) => void) | undefined;
+    const send = vi.fn();
+    const session = { use: vi.fn((hooks) => { admitted = hooks.onAdmitted; return () => {}; }), getPlayers: () => [], send } as unknown as GmSession;
+    const service = vi.spyOn(OnlineSessionService, 'forApp').mockReturnValue({ session } as OnlineSessionService);
+    const manager = new NpcCatalogManager({ app, registerEvent: vi.fn() } as unknown as Plugin, 'letters');
+    try {
+      await manager.load();
+      const letter = { ...entry, notePath: 'cartas/Letter.md', name: 'Letter' };
+      files.set(letter.notePath, 'Public letter. %% SECRET %%');
+      files.set('atlas-vtt/letter-catalog.json', JSON.stringify({ version: 2, entries: [letter] }));
+      admitted!({ playerId: 'reader' });
+      await vi.waitFor(() => expect(send).toHaveBeenCalledWith('reader', expect.objectContaining({ type: 'letter-catalog', entries: [expect.objectContaining({ name: 'Letter', body: 'Public letter.' })] })));
+    } finally { manager.dispose(); service.mockRestore(); }
   });
 
 });

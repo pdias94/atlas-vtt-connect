@@ -44,7 +44,9 @@ export default class AtlasVttConnectPlugin extends Plugin {
     this.addRibbonIcon('mail', 'Cartas para jogadores', () => letterCatalog.open());
     // Registered at load, so a scene tab Obsidian restores at startup exists and closes itself cleanly.
     this.registerView(ONLINE_SCENE_VIEW_TYPE, (leaf) => new CanvasSceneView(leaf));
-    this.addSettingTab(new ConnectSettingTab(this.app, this, this.settings, () => (this.canShare === false ? UPDATE_ATLAS_TO_SHARE : null)));
+    this.addSettingTab(new ConnectSettingTab(this.app, this, this.settings, () => (this.canShare === false ? UPDATE_ATLAS_TO_SHARE : null), undefined, {
+      characters: () => npcCatalog.open(), quests: () => questCatalog.open(), letters: () => letterCatalog.open(),
+    }));
     // Heard from load on, before Atlas is bound: what the metadata cache parsed, and the vault's renames and deletions.
     const lifetime = sharingLifetime(this);
     new AtlasLink(this, (atlas, api) => startConnect(this, atlas, api, {

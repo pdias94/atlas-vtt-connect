@@ -41,6 +41,7 @@ export class ConnectSettingTab extends PluginSettingTab {
   constructor(
     app: App, plugin: Plugin, private readonly settings: ConnectSettingsStore, private readonly sharingNotice: () => string | null = () => null,
     private readonly replaceTableKey: () => void = () => { void newTableKey({ settings }); },
+    private readonly catalogs: Partial<Record<'characters' | 'quests' | 'letters', () => void>> = {},
   ) {
     super(app, plugin);
   }
@@ -69,9 +70,24 @@ export class ConnectSettingTab extends PluginSettingTab {
   private rows(): SettingRow[] {
     const notice = this.sharingNotice();
     return [
+      ...this.catalogRows(),
       this.signalingRow(), this.addressRow(), this.keyRow(), this.relayRow(), this.pageRow(), this.tableKeyRow(),
       ...(notice ? [this.sharingRow(notice)] : []), this.propertiesRow(), this.imagesRow(), this.logRow(),
     ];
+  }
+
+  private catalogRows(): SettingRow[] {
+    const catalogues = [
+      { key: 'characters', name: 'Personagens para jogadores', desc: 'Escolha quais personagens e notas os jogadores podem consultar.' },
+      { key: 'quests', name: 'Missões para jogadores', desc: 'Escolha quais missões aparecem no diário dos jogadores.' },
+      { key: 'letters', name: 'Cartas para jogadores', desc: 'Libere cartas da pasta cartas. O texto entre %% permanece oculto.' },
+    ] as const;
+    return catalogues.flatMap(({ key, name, desc }) => {
+      const open = this.catalogs[key];
+      return open ? [{ name, desc, aliases: ['compartilhar', 'jogadores', 'catálogo', key], render: (setting: Setting) => {
+        setting.addButton((button) => button.setButtonText('Gerenciar').onClick(open));
+      } }] : [];
+    });
   }
 
   private signaling(): Signaling {

@@ -116,4 +116,18 @@ describe('ConnectSettingTab', () => {
     tab.display();
     expect(() => rowOf(tab.containerEl, 'Sharing notes and maps')).toThrow();
   });
+  it('opens the player catalogues from settings, including letters', async () => {
+    const store = await ConnectSettingsStore.load(fakeDataPlugin(null), memoryKeyValueStore());
+    const opened: string[] = [];
+    const tab = new ConnectSettingTab(new App(), {} as Plugin, store, () => null, undefined, {
+      characters: () => { opened.push('characters'); }, quests: () => { opened.push('quests'); }, letters: () => { opened.push('letters'); },
+    });
+    tab.display();
+    for (const name of ['Personagens para jogadores', 'Missões para jogadores', 'Cartas para jogadores']) {
+      rowOf(tab.containerEl, name).querySelector('button')!.click();
+    }
+    expect(opened).toEqual(['characters', 'quests', 'letters']);
+    expect(tab.getSettingDefinitions().some((row) => 'name' in row && row.name === 'Cartas para jogadores')).toBe(true);
+  });
+
 });
