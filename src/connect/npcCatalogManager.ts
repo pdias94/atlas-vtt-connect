@@ -115,8 +115,37 @@ export class NpcCatalogManager {
       const entry = await this.preview(draft); if (entry) next.push(entry);
     }
     if (generation !== this.generation) return;
+    if (this.quests) await this.linkQuestParents(next);
+    if (generation !== this.generation) return;
     this.published = next.sort((a, b) => (this.quests ? (a.createdAt ?? 0) - (b.createdAt ?? 0) : 0) || a.name.localeCompare(b.name)); this.nextRevision(); this.broadcast();
   }
+  private async linkQuestParents(entries: PublicNpc[]): Promise<void> {
+    const publicIds = new Set(entries.map((entry) => entry.id));
+    const publishedDrafts = this.drafts.filter((draft) => publicIds.has(draft.id));
+    for (const entry of entries) {
+      const draft = publishedDrafts.find((item) => item.id === entry.id);
+      const file = draft && this.app.vault.getAbstractFileByPath(draft.notePath);
+      if (!(file instanceof TFile)) continue;
+      try {
+        const markdown = await this.app.vault.read(file);
+        const header = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown.replace(/^\uFEFF/, ''));
+        const properties: unknown = header ? parseYaml(header[1]!) : null;
+        if (!properties || typeof properties !== 'object' || !('parent' in properties) || typeof properties.parent !== 'string') continue;
+        const reference = properties.parent.trim().replace(/^\[\[|\]\]$/g, '').split('|')[0]!.split('#')[0]!.trim();
+        if (!reference || /^(?:[a-z]+:|\/\/)/i.test(reference)) continue;
+        const resolved = this.app.metadataCache.getFirstLinkpathDest(reference, file.path);
+        const normalize = (path: string): string => path.replace(/\\/g, '/').replace(/\.md$/i, '').normalize('NFC');
+        const candidates = resolved instanceof TFile
+          ? publishedDrafts.filter((item) => item.notePath === resolved.path)
+          : publishedDrafts.filter((item) => normalize(item.notePath) === normalize(reference)
+            || (!reference.includes('/') && normalize(item.notePath).split('/').pop() === normalize(reference)));
+        const parent = candidates.length === 1 ? candidates[0] : undefined;
+        // Send only public catalogue IDs: no paths or unpublished parent titles.
+        if (parent && parent.id !== entry.id) entry.parentId = parent.id;
+      } catch { /* An invalid link must not hide the quest itself. */ }
+    }
+  }
+
   async preview(draft: NpcDraft): Promise<PublicNpc | null> {
     const file = this.app.vault.getAbstractFileByPath(draft.notePath);
     if (!(file instanceof TFile) || file.extension !== 'md' || (this.letters && !file.path.startsWith('cartas/'))) return null;

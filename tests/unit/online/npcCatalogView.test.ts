@@ -116,4 +116,65 @@ describe('NPC player menu', () => {
     expect(panel.textContent).toContain('O mestre ainda não liberou cartas.');
   });
 
+  it('expands subquests separately from opening parent details and preserves expansion on back', () => {
+    document.body.innerHTML = '<button id="open"></button><aside id="quests"></aside>';
+    const panel = document.getElementById('quests')!;
+    const view = new NpcCatalogView(panel, document.getElementById('open') as HTMLButtonElement, true);
+    view.update([
+      { id: 'parent', name: 'Phandalin', body: 'Parent description', fields: [], kind: 'main' },
+      { id: 'child', name: 'Altair', parentId: 'parent', body: 'Child description', fields: [] },
+      { id: 'grandchild', name: 'Witness', parentId: 'child', fields: [], status: 'done' },
+    ]);
+    let children = panel.querySelector<HTMLElement>('#quest-children-parent')!;
+    expect(children.hidden).toBe(true);
+    expect(panel.querySelectorAll('.npc-catalog-list > .quest-catalog-branch')).toHaveLength(2);
+    (panel.querySelector('.quest-catalog-toggle') as HTMLButtonElement).click();
+    expect(children.hidden).toBe(false);
+    expect(panel.querySelector('article')).toBeNull();
+    (panel.querySelector('[data-npc-id="parent"]') as HTMLButtonElement).click();
+    expect(panel.querySelector('article')?.textContent).toContain('Parent description');
+    (panel.querySelector('.npc-catalog-back') as HTMLButtonElement).click();
+    children = panel.querySelector<HTMLElement>('#quest-children-parent')!;
+    expect(children.hidden).toBe(false);
+    (panel.querySelector('[data-npc-id="child"]') as HTMLButtonElement).click();
+    expect(panel.querySelector('article')?.textContent).toContain('Child description');
+  });
+
+  it('finds children through their ancestors and keeps orphans and cycles accessible', () => {
+    document.body.innerHTML = '<button id="open"></button><aside id="quests"></aside>';
+    const panel = document.getElementById('quests')!;
+    const view = new NpcCatalogView(panel, document.getElementById('open') as HTMLButtonElement, true);
+    view.update([
+      { id: 'parent', name: 'Phandalin', fields: [] },
+      { id: 'child', name: 'Altair', parentId: 'parent', fields: [] },
+      { id: 'orphan', name: 'Orphan', parentId: 'unpublished', fields: [] },
+      { id: 'a', name: 'A', parentId: 'b', fields: [] },
+      { id: 'b', name: 'B', parentId: 'a', fields: [] },
+    ]);
+    expect(panel.querySelectorAll('.npc-catalog-item')).toHaveLength(5);
+    const search = panel.querySelector('input')!; search.value = 'Altair'; search.dispatchEvent(new Event('input'));
+    expect([...panel.querySelectorAll('.npc-catalog-item')].map((el) => el.textContent)).toEqual(['Phandalin', 'Altair']);
+    expect(panel.querySelector<HTMLElement>('#quest-children-parent')?.hidden).toBe(false);
+    view.update([{ id: 'child', name: 'Altair', parentId: 'parent', fields: [] }]);
+    expect(panel.querySelector('.npc-catalog-item')?.textContent).toBe('Altair');
+    expect(panel.querySelector('.quest-catalog-toggle')).toBeNull();
+  });
+
+  it('keeps closed children inside their branch and archives only fully closed branches', () => {
+    document.body.innerHTML = '<button id="open"></button><aside id="quests"></aside>';
+    const panel = document.getElementById('quests')!;
+    const view = new NpcCatalogView(panel, document.getElementById('open') as HTMLButtonElement, true);
+    view.update([
+      { id: 'parent', name: 'Phandalin', fields: [], status: 'open' },
+      { id: 'child', name: 'Altair', parentId: 'parent', fields: [], status: 'done' },
+      { id: 'old', name: 'Old case', fields: [], status: 'done' },
+      { id: 'old-child', name: 'Lost clue', parentId: 'old', fields: [], status: 'failed' },
+    ]);
+    const archived = panel.querySelector('details')!;
+    expect(archived.open).toBe(false);
+    expect(archived.querySelector('[data-npc-id="old-child"]')).not.toBeNull();
+    expect(archived.querySelector('[data-npc-id="child"]')).toBeNull();
+    expect(panel.querySelector('#quest-children-parent')?.textContent).toContain('Concluída');
+  });
+
 });

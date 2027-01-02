@@ -797,3 +797,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .table:has(#letter-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #letter-catalog-panel,
 .table:has(#letter-catalog-panel:not([hidden])):has(#npc-catalog-panel:not([hidden])) #npc-catalog-panel { width: min(480px, 50%); }
+
+.quest-catalog-row { display: flex; align-items: stretch; gap: 4px; }
+.quest-catalog-row > .quest-catalog-item { flex: 1; min-width: 0; }
+.quest-catalog-toggle { flex: 0 0 36px; align-self: center; font-size: 20px; }
+.quest-catalog-children { margin: 8px 0 0 18px; padding-left: 18px; border-left: 1px solid var(--border); }
+.quest-catalog-children[hidden] { display: none; }

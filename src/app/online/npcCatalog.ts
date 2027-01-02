@@ -9,7 +9,7 @@ export interface NpcDraft {
   portraitPath: string; showPortrait: boolean;
   values?: Record<NpcField, string>; shown?: Record<NpcField, boolean>;
 }
-export interface PublicNpc { id: string; name: string; createdAt?: number; kind?: 'main' | 'side'; status?: 'open' | 'active' | 'done' | 'failed'; portrait?: string; body?: string; cut?: true; fields: Array<{ label: string; value: string }> }
+export interface PublicNpc { id: string; name: string; parentId?: string; createdAt?: number; kind?: 'main' | 'side'; status?: 'open' | 'active' | 'done' | 'failed'; portrait?: string; body?: string; cut?: true; fields: Array<{ label: string; value: string }> }
 export interface NpcCatalogPart { revision: number; part: number; parts: number; entries: PublicNpc[] }
 export function publicNpc(draft: NpcDraft, markdown = '', portrait?: string): PublicNpc | null {
   if (!draft.published || !draft.name.trim()) return null;
@@ -30,9 +30,10 @@ export function validPortrait(value: unknown): value is string {
 }
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 function validNpc(value: unknown): value is PublicNpc {
-  if (!record(value) || Object.keys(value).some((key) => !['id', 'name', 'portrait', 'fields', 'body', 'cut', 'status', 'kind', 'createdAt'].includes(key))) return false;
+  if (!record(value) || Object.keys(value).some((key) => !['id', 'name', 'portrait', 'fields', 'body', 'cut', 'status', 'kind', 'createdAt', 'parentId'].includes(key))) return false;
   return typeof value.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value.id)
     && typeof value.name === 'string' && value.name.length > 0 && value.name.length <= NPC_LIMITS.name
+    && (value.parentId === undefined || (typeof value.parentId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value.parentId) && value.parentId !== value.id))
     && (value.createdAt === undefined || (Number.isSafeInteger(value.createdAt) && (value.createdAt as number) >= 0))
     && (value.kind === undefined || value.kind === 'main' || value.kind === 'side')
     && (value.status === undefined || ['open', 'active', 'done', 'failed'].includes(value.status as string))

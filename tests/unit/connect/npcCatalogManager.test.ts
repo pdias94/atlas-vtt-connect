@@ -126,4 +126,23 @@ describe('note-based NPC catalogue', () => {
     } finally { manager.dispose(); service.mockRestore(); }
   });
 
+  it('links quest parents using only IDs of published quests and removes revoked parent links', async () => {
+    const { app, files } = setup(2);
+    const parent = { ...entry, id: 'parent', notePath: 'quests/Parent.md', name: 'Parent' };
+    const child = { ...entry, id: 'child', notePath: 'quests/Child.md', name: 'Child' };
+    files.set(parent.notePath, 'Parent quest');
+    files.set(child.notePath, '---\nparent: "[[Parent|Secret alias]]"\n---\nChild quest %% SECRET %%');
+    files.set('atlas-vtt/quest-catalog.json', JSON.stringify({ version: 2, entries: [parent, child] }));
+    const manager = new NpcCatalogManager({ app, registerEvent: vi.fn() } as unknown as Plugin, true);
+    try {
+      await manager.load();
+      const snapshot = (): unknown => (manager as unknown as { published: unknown }).published;
+      await vi.waitFor(() => expect(snapshot()).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'child', parentId: 'parent', body: 'Child quest' })])));
+      expect(JSON.stringify(snapshot())).not.toMatch(/Secret alias|SECRET|quests\//);
+      await manager.save({ ...parent, published: false });
+      expect(snapshot()).toEqual([expect.objectContaining({ id: 'child' })]);
+      expect(JSON.stringify(snapshot())).not.toContain('parentId');
+    } finally { manager.dispose(); }
+  });
+
 });

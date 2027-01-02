@@ -43,4 +43,13 @@ describe('NPC catalogue', () => {
     const entries = Array.from({ length: 50 }, (_, i) => ({ ...entry, id: `npc-${i}` }));
     for (const part of catalogParts(entries, 1)) expect(new TextEncoder().encode(encodeControl({ v: 1, type: 'npc-catalog', ...part })).length).toBeLessThan(256 * 1024);
   });
+  it('accepts public quest parent IDs but rejects private paths and self references', () => {
+    const entry = publicNpc(draft())!;
+    const part = catalogParts([{ ...entry, parentId: 'public-parent' }], 3)[0]!;
+    expect(isNpcCatalogPart(part)).toBe(true);
+    expect(decodeControl(encodeControl({ v: 1, type: 'quest-catalog', ...part })).kind).toBe('message');
+    expect(isNpcCatalogPart({ ...part, entries: [{ ...entry, parentId: 'secret/Parent.md' }] })).toBe(false);
+    expect(isNpcCatalogPart({ ...part, entries: [{ ...entry, parentId: entry.id }] })).toBe(false);
+  });
+
 });

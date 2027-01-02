@@ -6,6 +6,7 @@ export class NpcCatalogView {
   private selected: string | null = null;
   private search = '';
   private closedQuestsOpen = false;
+  private expandedQuests = new Set<string>();
   private resolveLink: NoteLinkResolver | undefined;
   private readonly quests: boolean;
   private readonly letters: boolean;
@@ -57,13 +58,55 @@ export class NpcCatalogView {
           item.onclick = () => { this.selected = entry.id; this.render(); this.panel.querySelector<HTMLButtonElement>('.npc-catalog-back')?.focus(); }; parent.append(item);
         };
         if (!this.quests) { for (const entry of matches) appendItem(entry, list); return; }
-        const closed = matches.filter((entry) => entry.status === 'done' || entry.status === 'failed');
-        for (const entry of matches) if (entry.status !== 'done' && entry.status !== 'failed') appendItem(entry, list);
+        const byId = new Map(this.entries.map((entry) => [entry.id, entry]));
+        const parentIds = new Map<string, string>();
+        for (const entry of this.entries) {
+          if (!entry.parentId || !byId.has(entry.parentId)) continue;
+          const seen = new Set([entry.id]); let ancestor: PublicNpc | undefined = byId.get(entry.parentId);
+          while (ancestor && !seen.has(ancestor.id)) { seen.add(ancestor.id); ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined; }
+          if (!ancestor) parentIds.set(entry.id, entry.parentId);
+        }
+        const included = new Set(matches.map((entry) => entry.id));
+        for (const entry of matches) {
+          let parentId = parentIds.get(entry.id);
+          while (parentId) { included.add(parentId); parentId = parentIds.get(parentId); }
+        }
+        const children = new Map<string, PublicNpc[]>();
+        for (const entry of this.entries) {
+          const parentId = parentIds.get(entry.id);
+          if (!parentId || !included.has(entry.id)) continue;
+          const siblings = children.get(parentId) ?? []; siblings.push(entry); children.set(parentId, siblings);
+        }
+        const appendBranch = (entry: PublicNpc, parent: HTMLElement): void => {
+          const descendants = children.get(entry.id) ?? [];
+          if (!descendants.length) { appendItem(entry, parent); return; }
+          const branch = make('div'); branch.className = 'quest-catalog-branch';
+          const row = make('div'); row.className = 'quest-catalog-row';
+          const expanded = this.search.trim().length > 0 || this.expandedQuests.has(entry.id);
+          const toggle = make('button', expanded ? '▾' : '▸'); toggle.type = 'button'; toggle.className = 'icon-button quest-catalog-toggle';
+          toggle.setAttribute('aria-label', `${expanded ? 'Recolher' : 'Expandir'} subquests de ${entry.name}`);
+          toggle.setAttribute('aria-expanded', String(expanded));
+          const nested = make('div'); nested.className = 'npc-catalog-list quest-catalog-children'; nested.hidden = !expanded;
+          nested.id = `quest-children-${entry.id}`; toggle.setAttribute('aria-controls', nested.id);
+          toggle.onclick = () => {
+            if (this.expandedQuests.has(entry.id)) this.expandedQuests.delete(entry.id); else this.expandedQuests.add(entry.id);
+            nested.hidden = !nested.hidden;
+            toggle.textContent = nested.hidden ? '▸' : '▾'; toggle.setAttribute('aria-expanded', String(!nested.hidden));
+            toggle.setAttribute('aria-label', `${nested.hidden ? 'Expandir' : 'Recolher'} subquests de ${entry.name}`);
+          };
+          row.append(toggle); appendItem(entry, row);
+          for (const child of descendants) appendBranch(child, nested);
+          branch.append(row, nested); parent.append(branch);
+        };
+        const roots = this.entries.filter((entry) => included.has(entry.id) && !parentIds.has(entry.id));
+        const isClosed = (entry: PublicNpc): boolean => (entry.status === 'done' || entry.status === 'failed') && (children.get(entry.id) ?? []).every(isClosed);
+        const closed = roots.filter(isClosed);
+        for (const entry of roots) if (!isClosed(entry)) appendBranch(entry, list);
         if (closed.length) {
           const group = make('details'); group.className = 'quest-catalog-closed'; group.open = this.closedQuestsOpen;
           group.append(make('summary', `Concluídas e falhadas (${closed.length})`));
           const archived = make('div'); archived.className = 'npc-catalog-list';
-          for (const entry of closed) appendItem(entry, archived);
+          for (const entry of closed) appendBranch(entry, archived);
           group.append(archived); group.ontoggle = () => { this.closedQuestsOpen = group.open; }; list.append(group);
         }
       };
